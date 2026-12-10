@@ -1,0 +1,20 @@
+[
+  {
+    "nama": "kayla",
+    "satwa": "Komodo",
+    "level": 4,
+    "poin": 60
+  },
+  {
+    "nama": "aby",
+    "satwa": "Orangutan",
+    "level": 3,
+    "poin": 40
+  },
+  {
+    "nama": "aby",
+    "satwa": "Orangutan",
+    "level": 5,
+    "poin": 40
+  }
+]

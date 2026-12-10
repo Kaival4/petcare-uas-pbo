@@ -4,9 +4,11 @@ PEMILIK: Rivaldi
 
 Konsep OOP di file ini:
 - Inheritance   : MultipleChoice, TrueFalse, FillBlank mewarisi Question.
-- Polymorphism  : check_answer() di-override di tiap tipe soal (overriding),
-                  hitung_skor(benar, bonus=0) meniru overloading.
-- Encapsulation : jawaban benar disimpan private (__jawaban).
+- Polymorphism  : check_answer() dan jawaban_teks() di-override di tiap tipe soal
+                  (overriding). hitung_skor(benar, bonus=0) meniru overloading
+                  lewat parameter default.
+- Encapsulation : jawaban benar disimpan private (__jawaban) dan hanya bisa
+                  dibaca lewat get_jawaban().
 - Struktur data : list untuk bank soal.
 """
 import random
@@ -16,12 +18,12 @@ class Question:
     """Kelas induk semua tipe soal."""
 
     def __init__(self, teks, jawaban, poin=10):
-        self.teks = teks            # public
-        self.__jawaban = jawaban    # private: tidak boleh dibaca langsung dari luar
-        self._poin = poin           # protected
+        self.teks = teks            # public: teks pertanyaan
+        self.__jawaban = jawaban    # private: tidak boleh diubah dari luar
+        self._poin = poin           # protected: nilai soal
 
     def get_jawaban(self):
-        """Getter jawaban benar (dipakai untuk menampilkan penjelasan)."""
+        """Getter jawaban benar."""
         return self.__jawaban
 
     @property
@@ -31,36 +33,50 @@ class Question:
     def check_answer(self, jawaban_user):
         """Periksa jawaban pengguna. WAJIB di-override oleh kelas turunan.
         Return True jika benar, False jika salah."""
-        raise NotImplementedError("TODO (Rivaldi): override di kelas turunan")
+        raise NotImplementedError("check_answer harus di-override")
+
+    def jawaban_teks(self):
+        """Jawaban benar dalam bentuk teks (untuk ditampilkan saat salah).
+        Di-override oleh kelas turunan jika bentuk jawabannya bukan teks."""
+        return str(self.__jawaban)
 
 
 class MultipleChoice(Question):
-    """Soal pilihan ganda. `jawaban` = indeks opsi yang benar (0, 1, 2, ...)."""
+    """Soal pilihan ganda. Urutan opsi diacak setiap soal dibuat."""
 
-    def __init__(self, teks, opsi, jawaban, poin=10):
-        super().__init__(teks, jawaban, poin)
-        self.opsi = opsi            # list pilihan jawaban
+    def __init__(self, teks, opsi, indeks_benar, poin=10):
+        teks_benar = opsi[indeks_benar]
+        opsi_acak = list(opsi)
+        random.shuffle(opsi_acak)                       # acak urutan opsi
+        super().__init__(teks, opsi_acak.index(teks_benar), poin)
+        self.opsi = opsi_acak       # list pilihan jawaban
 
-    def check_answer(self, jawaban_user):   # overriding
-        """TODO (Rivaldi): bandingkan indeks pilihan pengguna dengan jawaban."""
-        raise NotImplementedError("TODO (Rivaldi)")
+    def check_answer(self, jawaban_user):               # overriding
+        """jawaban_user = indeks opsi yang dipilih pengguna (0, 1, 2, ...)."""
+        return jawaban_user == self.get_jawaban()
+
+    def jawaban_teks(self):                             # overriding
+        return self.opsi[self.get_jawaban()]
 
 
 class TrueFalse(Question):
-    """Soal benar/salah. `jawaban` = True atau False."""
+    """Soal benar/salah. Jawaban berupa True atau False."""
 
-    def check_answer(self, jawaban_user):   # overriding
-        """TODO (Rivaldi): bandingkan True/False pengguna dengan jawaban."""
-        raise NotImplementedError("TODO (Rivaldi)")
+    def check_answer(self, jawaban_user):               # overriding
+        """jawaban_user = True (Benar) atau False (Salah)."""
+        return bool(jawaban_user) == self.get_jawaban()
+
+    def jawaban_teks(self):                             # overriding
+        return "Benar" if self.get_jawaban() else "Salah"
 
 
 class FillBlank(Question):
-    """Soal isian singkat. `jawaban` = teks jawaban benar."""
+    """Soal isian singkat. Jawaban berupa teks."""
 
-    def check_answer(self, jawaban_user):   # overriding
-        """TODO (Rivaldi): bandingkan teks (abaikan huruf besar/kecil dan spasi
-        di awal/akhir)."""
-        raise NotImplementedError("TODO (Rivaldi)")
+    def check_answer(self, jawaban_user):               # overriding
+        """Abaikan huruf besar/kecil dan spasi di awal/akhir."""
+        bersih = str(jawaban_user).strip().lower()
+        return bersih == str(self.get_jawaban()).strip().lower()
 
 
 class QuizManager:
@@ -76,23 +92,37 @@ class QuizManager:
     def jumlah_soal(self):
         return len(self.__bank)
 
-    def soal_acak(self):
-        """Ambil satu soal secara acak dari bank soal."""
-        return random.choice(self.__bank)
+    def ambil_soal(self, jumlah=5):
+        """Ambil `jumlah` soal acak tanpa pengulangan."""
+        return random.sample(self.__bank, min(jumlah, len(self.__bank)))
 
     def hitung_skor(self, benar, bonus=0):
         """Hitung skor. Parameter default `bonus` meniru method overloading:
-        hitung_skor(3) dan hitung_skor(3, bonus=5)."""
+        hitung_skor(3) dan hitung_skor(3, bonus=10) sama-sama valid."""
         return benar * 10 + bonus
 
     def muat_soal_default(self):
-        """Contoh soal awal. TODO (Rivaldi): tambah sampai 10-15 soal tentang
-        Komodo, Orangutan, Jalak Bali, dan konservasi satwa."""
-        self.tambah_soal(MultipleChoice(
-            "Di mana komodo hidup di alam liar?",
-            ["Pulau Komodo, Nusa Tenggara Timur", "Pulau Jawa bagian barat", "Pulau Bali"],
-            0))
-        self.tambah_soal(TrueFalse(
-            "Orangutan hanya hidup di Pulau Kalimantan dan Sumatra.", True))
-        self.tambah_soal(FillBlank(
-            "Jalak Bali adalah burung endemik pulau ...", "Bali"))
+        """Bank soal awal: Komodo, Orangutan, Jalak Bali, dan konservasi."""
+        t = self.tambah_soal
+        # --- Komodo ---
+        t(MultipleChoice("Di mana komodo hidup di alam liar?",
+                         ["Pulau Komodo dan sekitarnya (NTT)",
+                          "Pulau Jawa bagian barat", "Pulau Bali"], 0))
+        t(TrueFalse("Komodo adalah kadal terbesar di dunia.", True))
+        t(MultipleChoice("Komodo termasuk golongan hewan apa?",
+                         ["Reptil", "Mamalia", "Amfibi"], 0))
+        # --- Orangutan ---
+        t(TrueFalse("Orangutan liar hanya ditemukan di Kalimantan dan Sumatra.", True))
+        t(MultipleChoice("Makanan utama orangutan adalah...",
+                         ["Buah-buahan", "Daging", "Ikan"], 0))
+        t(FillBlank("Kata 'orangutan' dalam bahasa Melayu berarti 'orang ...'", "hutan"))
+        # --- Jalak Bali ---
+        t(FillBlank("Jalak Bali adalah burung endemik pulau ...", "Bali"))
+        t(MultipleChoice("Warna bulu utama Jalak Bali adalah...",
+                         ["Putih", "Hitam", "Merah"], 0))
+        t(TrueFalse("Jalak Bali termasuk satwa yang terancam punah.", True))
+        # --- Konservasi ---
+        t(MultipleChoice("Apa arti satwa endemik?",
+                         ["Hanya ditemukan di satu wilayah tertentu",
+                          "Ada di seluruh dunia", "Hanya hidup di laut"], 0))
+        t(TrueFalse("Merusak hutan dapat membuat populasi satwa langka menurun.", True))

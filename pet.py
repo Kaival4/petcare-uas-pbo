@@ -1,13 +1,13 @@
 """
 pet.py - Kelas hewan untuk aplikasi PetCare.
-PEMILIK: Khayla
 
 Konsep OOP di file ini:
 - Encapsulation : atribut private (__lapar, __energi, __mood, __poin, __level)
-                  diakses lewat getter dan setter (property).
+                  diakses lewat getter dan setter (property) yang menjaga nilai 0-100.
 - Inheritance   : Komodo, Orangutan, JalakBali mewarisi kelas Pet.
-- Polymorphism  : suara() dan bermain() di-override di tiap satwa (overriding),
-                  makan(porsi=20) meniru overloading lewat parameter default.
+- Polymorphism  : bermain() di-override di tiap satwa (overriding) sehingga efek
+                  dan pesannya berbeda. makan(porsi=20) meniru overloading lewat
+                  parameter default.
 """
 
 
@@ -16,15 +16,17 @@ class Pet:
 
     STATUS_MIN = 0
     STATUS_MAX = 100
-    LEVEL_EVOLUSI = {1: "Telur", 3: "Anak", 5: "Dewasa"}  # level -> tahap
+    MAX_LEVEL = 5
+    POIN_PER_LEVEL = 15                                  # tiap 15 poin naik 1 level
+    LEVEL_EVOLUSI = {1: "Telur", 3: "Anak", 5: "Dewasa"}  # level minimal -> tahap
 
     def __init__(self, nama, jenis):
         self.nama = nama          # public    : bebas diakses dari luar
         self._jenis = jenis       # protected : dipakai kelas turunan
         # private: hanya boleh diubah lewat setter / method di bawah
-        self.__lapar = 50         # 0 = kenyang, 100 = sangat lapar
+        self.__lapar = 30         # 0 = kenyang, 100 = sangat lapar
         self.__energi = 100
-        self.__mood = 100
+        self.__mood = 80
         self.__poin = 0
         self.__level = 1
 
@@ -73,64 +75,112 @@ class Pet:
         return self._jenis
 
     # ------------------------------------------------------------------
-    # Aksi perawatan
+    # Poin, level, evolusi
+    # ------------------------------------------------------------------
+    def tambah_poin(self, jumlah):
+        """Tambah poin, lalu naikkan level jika poinnya sudah cukup.
+        Return True jika level naik."""
+        self.__poin += jumlah
+        level_baru = min(self.MAX_LEVEL, 1 + self.__poin // self.POIN_PER_LEVEL)
+        naik = False
+        while self.__level < level_baru:
+            self.naik_level()
+            naik = True
+        return naik
+
+    def naik_level(self):
+        """Level + 1 (maksimal MAX_LEVEL) dan mood kembali penuh."""
+        if self.__level < self.MAX_LEVEL:
+            self.__level += 1
+            self.mood = 100
+
+    def tahap_evolusi(self):
+        """Kembalikan 'Telur' / 'Anak' / 'Dewasa' sesuai level."""
+        for level_min in sorted(self.LEVEL_EVOLUSI, reverse=True):
+            if self.__level >= level_min:
+                return self.LEVEL_EVOLUSI[level_min]
+        return "Telur"
+
+    def _masih_telur(self):
+        return self.tahap_evolusi() == "Telur"
+
+    # ------------------------------------------------------------------
+    # Aksi perawatan (semua mengembalikan pesan untuk ditampilkan di layar)
     # ------------------------------------------------------------------
     def makan(self, porsi=20):
         """Beri makan. Parameter default `porsi` meniru method overloading:
         makan() -> porsi 20, makan(40) -> porsi 40."""
+        if self._masih_telur():
+            return "Masih berupa telur, belum bisa makan."
+        if self.lapar <= 5:
+            return "%s masih kenyang." % self.nama
         self.lapar -= porsi
         self.mood += 5
+        return "Nyam nyam! %s makan dengan lahap." % self.nama
 
     def tidur(self):
-        """TODO (Khayla): energi pulih penuh, lapar naik pelan."""
-        pass
+        """Energi pulih penuh, tetapi lapar naik pelan."""
+        if self._masih_telur():
+            return "Masih berupa telur."
+        self.energi = self.STATUS_MAX
+        self.lapar += 10
+        return "Zzz... energi %s pulih penuh." % self.nama
+
+    def _cek_bermain(self, energi_min=10):
+        """Dipakai bermain() di kelas turunan. Return pesan gagal, atau None
+        jika hewan boleh bermain."""
+        if self._masih_telur():
+            return "Masih berupa telur, belum bisa diajak main."
+        if self.energi < energi_min:
+            return "%s terlalu lelah. Tidurkan dulu ya." % self.nama
+        return None
 
     def bermain(self):
-        """TODO (Khayla): perilaku dasar bermain (mood naik, energi dan
-        kenyang berkurang). Akan di-override oleh tiap satwa."""
-        pass
+        """Perilaku dasar bermain. Di-override oleh tiap satwa (polymorphism)."""
+        gagal = self._cek_bermain()
+        if gagal:
+            return gagal
+        self.mood += 15
+        self.energi -= 10
+        self.lapar += 10
+        return "%s bermain dengan riang." % self.nama
 
     def suara(self):
         """Suara hewan. Di-override oleh kelas turunan (polymorphism)."""
         return "..."
 
     # ------------------------------------------------------------------
-    # Poin, level, evolusi
-    # ------------------------------------------------------------------
-    def tambah_poin(self, jumlah):
-        """TODO (Khayla): tambah poin, lalu cek apakah poin cukup untuk naik
-        level (panggil naik_level())."""
-        pass
-
-    def naik_level(self):
-        """TODO (Khayla): level + 1 (maksimal 5)."""
-        pass
-
-    def tahap_evolusi(self):
-        """TODO (Khayla): kembalikan 'Telur' / 'Anak' / 'Dewasa' sesuai level
-        (pakai LEVEL_EVOLUSI)."""
-        pass
-
-    # ------------------------------------------------------------------
     # Waktu berjalan
     # ------------------------------------------------------------------
     def kurangi_status(self):
-        """TODO (Khayla): dipanggil timer Tkinter (root.after) tiap beberapa
-        detik: lapar naik, energi turun; jika lapar > 80 mood ikut turun."""
-        pass
+        """Dipanggil timer tiap beberapa detik: lapar naik, energi turun.
+        Jika sangat lapar, mood turun lebih cepat. Telur tidak terpengaruh."""
+        if self._masih_telur():
+            return
+        self.lapar += 3
+        self.energi -= 2
+        self.mood -= 3 if self.lapar > 80 else 1
+
+    def kondisi(self):
+        """Pesan jika hewan butuh perhatian, atau None jika kondisinya baik."""
+        if self._masih_telur():
+            return "Telurnya terasa hangat dan bergoyang pelan."
+        if self.lapar >= 80:
+            return "Aku lapar..."
+        if self.energi <= 20:
+            return "Aku ngantuk..."
+        if self.mood <= 30:
+            return "Aku bosan, ayo main!"
+        return None
 
     def ke_dict(self):
         """Data hewan dalam bentuk dictionary (untuk leaderboard / CSV)."""
-        return {
-            "nama": self.nama,
-            "satwa": self._jenis,
-            "level": self.__level,
-            "poin": self.__poin,
-        }
+        return {"nama": self.nama, "satwa": self._jenis,
+                "level": self.__level, "poin": self.__poin}
 
 
 class Komodo(Pet):
-    """Komodo: berjemur untuk menambah energi."""
+    """Komodo: berjemur untuk menambah energi, bermain dengan berburu."""
 
     def __init__(self, nama="Komodo"):
         super().__init__(nama, "Komodo")
@@ -139,8 +189,13 @@ class Komodo(Pet):
         return "Sssshhh..."
 
     def bermain(self):                     # overriding
-        """TODO (Khayla): Komodo bermain dengan berburu mangsa."""
-        pass
+        gagal = self._cek_bermain()
+        if gagal:
+            return gagal
+        self.mood += 10
+        self.energi -= 15
+        self.lapar += 15
+        return "%s berburu mangsa!" % self.nama
 
 
 class Orangutan(Pet):
@@ -150,11 +205,16 @@ class Orangutan(Pet):
         super().__init__(nama, "Orangutan")
 
     def suara(self):                       # overriding
-        return "Long call!"
+        return "Uuuooo! (long call)"
 
     def bermain(self):                     # overriding
-        """TODO (Khayla): Orangutan bermain dengan berayun di pohon."""
-        pass
+        gagal = self._cek_bermain()
+        if gagal:
+            return gagal
+        self.mood += 20
+        self.energi -= 15
+        self.lapar += 10
+        return "%s berayun di pohon!" % self.nama
 
 
 class JalakBali(Pet):
@@ -167,5 +227,10 @@ class JalakBali(Pet):
         return "Cuit cuit~"
 
     def bermain(self):                     # overriding
-        """TODO (Khayla): Jalak Bali bermain dengan terbang berkeliling."""
-        pass
+        gagal = self._cek_bermain()
+        if gagal:
+            return gagal
+        self.mood += 15
+        self.energi -= 10
+        self.lapar += 8
+        return "%s terbang berkeliling!" % self.nama
