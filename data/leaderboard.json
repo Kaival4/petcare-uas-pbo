@@ -16,5 +16,11 @@
     "satwa": "Orangutan",
     "level": 5,
     "poin": 40
+  },
+  {
+    "nama": "kayla",
+    "satwa": "Komodo",
+    "level": 3,
+    "poin": 60
   }
 ]
