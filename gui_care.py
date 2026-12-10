@@ -1,246 +1,209 @@
+
 """
 gui_care.py - Layar perawatan hewan (status, makan, main, tidur).
-
-Hewan terlihat hidup walau hanya 1 gambar: gambar bergerak naik-turun,
-ada gelembung ucapan, warna bar berubah sesuai kondisi, dan ukuran gambar
-berubah saat berevolusi (telur -> anak -> dewasa).
+PEMILIK: Khayla
 """
-import math
+
 import tkinter as tk
-from tkinter import messagebox
-
-import tema
-from sprite import PengelolaGambar
-
-LATAR = {"Komodo": "#F3E9D2", "Orangutan": "#E1EFD8", "Jalak Bali": "#DCEBF5"}
-LEBAR, TINGGI = 460, 380
-PUSAT_X, PUSAT_Y = LEBAR // 2, 215
-JEDA_TICK = 3000        # ms: status hewan berubah tiap 3 detik
-JEDA_ANIMASI = 80       # ms: kecepatan gerak naik-turun
-
-
-class BarStatus(tk.Canvas):
-    """Bar status berwarna: hijau (baik), oranye (waspada), merah (buruk)."""
-
-    def __init__(self, parent, judul, tinggi_buruk=False, lebar=240):
-        super().__init__(parent, width=lebar, height=34, bg=tema.BG,
-                         highlightthickness=0)
-        self.judul = judul
-        self.lebar = lebar
-        self.tinggi_buruk = tinggi_buruk    # True untuk 'Lapar' (makin tinggi makin buruk)
-        self.atur(0)
-
-    def _warna(self, nilai):
-        baik = 100 - nilai if self.tinggi_buruk else nilai
-        if baik > 60:
-            return tema.HIJAU
-        if baik > 30:
-            return tema.ORANYE
-        return tema.MERAH
-
-    def atur(self, nilai):
-        """Gambar ulang bar sesuai nilai 0-100."""
-        self.delete("all")
-        self.create_text(0, 8, text="%s: %d" % (self.judul, nilai), anchor="w",
-                         font=("Arial", 11, "bold"), fill=tema.TEKS)
-        self.create_rectangle(0, 18, self.lebar, 30, fill="#CFE0D5", outline="")
-        self.create_rectangle(0, 18, self.lebar * nilai / 100, 30,
-                              fill=self._warna(nilai), outline="")
+from tkinter import ttk
 
 
 class CareScreen(tk.Frame):
     def __init__(self, parent, app):
-        super().__init__(parent, bg=tema.BG)
+        super().__init__(parent)
+
         self.app = app
-        self.gambar = PengelolaGambar()
-        self.tahap_tampil = None        # tahap yang sedang digambar
-        self.pet_terakhir = None        # untuk mendeteksi evolusi antar kunjungan
-        self.tahap_terakhir = None
-        self.fase = 0.0                 # untuk gerak naik-turun
-        self.dy_terakhir = 0.0
-        self.id_bubble = None
-        self.id_tick = None
-        self.id_anim = None
+        self.after_id = None
 
-        self.lbl_nama = tema.buat_label(self, "", ("Arial", 20, "bold"), tema.DARK)
-        self.lbl_nama.pack(pady=(14, 0))
-        self.lbl_info = tema.buat_label(self, "", tema.FONT_SUB)
-        self.lbl_info.pack(pady=(0, 8))
+        # Judul halaman
+        tk.Label(
+            self,
+            text="Perawatan Hewan",
+            font=("Arial", 20, "bold")
+        ).pack(pady=20)
 
-        isi = tk.Frame(self, bg=tema.BG)
-        isi.pack()
-        self.kanvas = tk.Canvas(isi, width=LEBAR, height=TINGGI, highlightthickness=0)
-        self.kanvas.grid(row=0, column=0, padx=(20, 12))
-        self.kanvas.create_rectangle(0, 0, LEBAR, TINGGI, fill=tema.BG,
-                                     outline="", tags="latar")
-        self.kanvas.create_oval(PUSAT_X - 110, 315, PUSAT_X + 110, 355,
-                                fill="#C9D8CE", outline="", tags="tanah")
+        # Informasi hewan
+        self.info_label = tk.Label(
+            self,
+            text="Informasi Hewan",
+            font=("Arial", 12)
+        )
+        self.info_label.pack(pady=5)
 
-        panel = tk.Frame(isi, bg=tema.BG)
-        panel.grid(row=0, column=1, sticky="n", padx=(0, 20))
-        self.bar_lapar = BarStatus(panel, "Lapar", tinggi_buruk=True)
-        self.bar_energi = BarStatus(panel, "Energi")
-        self.bar_mood = BarStatus(panel, "Mood")
-        for bar in (self.bar_lapar, self.bar_energi, self.bar_mood):
-            bar.pack(pady=3)
-        self.lbl_poin = tema.buat_label(panel, "", tema.FONT_TEKS)
-        self.lbl_poin.pack(pady=(8, 10))
+        # Frame status hewan
+        status_frame = tk.Frame(self)
+        status_frame.pack(pady=15, padx=30, fill="x")
 
-        self.tombol = {}
-        for kunci, teks, warna in (("makan", "Beri Makan", tema.HIJAU),
-                                   ("bermain", "Ajak Bermain", tema.HIJAU),
-                                   ("tidur", "Tidurkan", tema.HIJAU)):
-            self.tombol[kunci] = tema.buat_tombol(
-                panel, teks, lambda k=kunci: self.aksi(k), warna, lebar=20)
-            self.tombol[kunci].pack(pady=3)
-        tema.buat_tombol(panel, "Jawab Kuis", lambda: self.app.show_frame(
-            "QuizScreen"), tema.ORANYE, lebar=20).pack(pady=(10, 3))
-        tema.buat_tombol(panel, "Leaderboard", lambda: self.app.show_frame(
-            "LeaderboardScreen"), tema.DARK, lebar=20).pack(pady=3)
-        tema.buat_tombol(panel, "Menu Utama", lambda: self.app.show_frame(
-            "MenuScreen"), tema.DARK, lebar=20).pack(pady=3)
-        self.lbl_petunjuk = tk.Label(panel, text="", font=("Arial", 11),
-                                     fg=tema.MERAH, bg=tema.BG, wraplength=240,
-                                     justify="left")
-        self.lbl_petunjuk.pack(pady=(8, 0))
+        # Status lapar
+        tk.Label(
+            status_frame,
+            text="Lapar",
+            font=("Arial", 11, "bold")
+        ).pack(anchor="w")
 
-    # ------------------------------------------------------------------
-    # Dipanggil App setiap layar ini ditampilkan
-    # ------------------------------------------------------------------
+        self.lapar_bar = ttk.Progressbar(
+            status_frame,
+            maximum=100,
+            length=300
+        )
+        self.lapar_bar.pack(fill="x", pady=5)
+
+        self.lapar_label = tk.Label(status_frame, text="50/100")
+        self.lapar_label.pack(anchor="e")
+
+        # Status energi
+        tk.Label(
+            status_frame,
+            text="Energi",
+            font=("Arial", 11, "bold")
+        ).pack(anchor="w", pady=(10, 0))
+
+        self.energi_bar = ttk.Progressbar(
+            status_frame,
+            maximum=100,
+            length=300
+        )
+        self.energi_bar.pack(fill="x", pady=5)
+
+        self.energi_label = tk.Label(status_frame, text="100/100")
+        self.energi_label.pack(anchor="e")
+
+        # Status mood
+        tk.Label(
+            status_frame,
+            text="Mood",
+            font=("Arial", 11, "bold")
+        ).pack(anchor="w", pady=(10, 0))
+
+        self.mood_bar = ttk.Progressbar(
+            status_frame,
+            maximum=100,
+            length=300
+        )
+        self.mood_bar.pack(fill="x", pady=5)
+
+        self.mood_label = tk.Label(status_frame, text="100/100")
+        self.mood_label.pack(anchor="e")
+
+        # Tombol perawatan
+        tk.Label(
+            self,
+            text="Pilih aktivitas perawatan:",
+            font=("Arial", 12, "bold")
+        ).pack(pady=(15, 5))
+
+        button_frame = tk.Frame(self)
+        button_frame.pack(pady=10)
+
+        tk.Button(
+            button_frame,
+            text="Makan",
+            width=12,
+            command=self.aksi_makan
+        ).grid(row=0, column=0, padx=5)
+
+        tk.Button(
+            button_frame,
+            text="Bermain",
+            width=12,
+            command=self.aksi_bermain
+        ).grid(row=0, column=1, padx=5)
+
+        tk.Button(
+            button_frame,
+            text="Tidur",
+            width=12,
+            command=self.aksi_tidur
+        ).grid(row=0, column=2, padx=5)
+
+        # Pesan aktivitas
+        self.feedback_label = tk.Label(
+            self,
+            text="Rawat hewanmu agar tetap sehat!",
+            font=("Arial", 10)
+        )
+        self.feedback_label.pack(pady=10)
+
+        # Tombol menuju kuis
+        tk.Button(
+            self,
+            text="Mulai Kuis",
+            width=20,
+            command=self.go_to_quiz
+        ).pack(pady=15)
+
     def on_show(self):
+        """Dipanggil setiap kali layar ini ditampilkan."""
+        self.refresh_status()
+
+        if self.after_id is None:
+            self.after_id = self.after(3000, self.tick)
+
+    def refresh_status(self):
+        """Memperbarui tampilan status hewan."""
         pet = self.app.pet
+
         if pet is None:
-            messagebox.showinfo("Belum ada hewan", "Pilih satwa dulu di menu.")
-            self.app.show_frame("MenuScreen")
+            self.info_label.config(text="Belum ada hewan yang dipilih.")
             return
-        self.tahap_tampil = None        # paksa gambar ulang
-        self.perbarui()
 
-        baru = pet.tahap_evolusi()
-        if pet is not self.pet_terakhir:
-            self.tampil_bubble("Halo! Aku %s." % pet.nama)
-        elif baru != self.tahap_terakhir:
-            if self.tahap_terakhir == "Telur":
-                self.tampil_bubble("Telurnya menetas! Halo, aku %s!" % pet.nama, 3500)
-            else:
-                self.tampil_bubble("Selamat! %s berevolusi jadi %s!" % (pet.nama, baru), 3500)
-        else:
-            self.tampil_bubble(pet.kondisi() or pet.suara())
-        self.pet_terakhir = pet
-        self.tahap_terakhir = baru
-        self.mulai_loop()
+        self.info_label.config(
+            text=f"{pet.nama} | {pet.jenis} | "
+                 f"Level {pet.level} - {pet.tahap_evolusi()}"
+        )
 
-    # ------------------------------------------------------------------
-    # Menggambar
-    # ------------------------------------------------------------------
-    def muat_tampilan(self):
-        """Gambar hewan sesuai tahap evolusinya."""
+        self.lapar_bar["value"] = pet.lapar
+        self.lapar_label.config(text=f"{pet.lapar}/100")
+
+        self.energi_bar["value"] = pet.energi
+        self.energi_label.config(text=f"{pet.energi}/100")
+
+        self.mood_bar["value"] = pet.mood
+        self.mood_label.config(text=f"{pet.mood}/100")
+
+    def aksi_makan(self):
+        """Memberikan makanan kepada hewan."""
         pet = self.app.pet
-        tahap = pet.tahap_evolusi()
-        self.kanvas.itemconfig("latar", fill=LATAR.get(pet.jenis, tema.BG))
-        self.kanvas.delete("hewan")
-        self.dy_terakhir = 0.0
-        if tahap == "Telur":
-            self._gambar_telur()
-        else:
-            foto = self.gambar.ambil(pet.jenis, tahap)
-            if foto is not None:
-                self.kanvas.create_image(PUSAT_X, PUSAT_Y, image=foto, tags="hewan")
-            else:
-                self._gambar_pengganti(pet, tahap)
-        self.tahap_tampil = tahap
 
-    def _gambar_telur(self):
-        x, y = PUSAT_X, PUSAT_Y + 20
-        self.kanvas.create_oval(x - 55, y - 75, x + 55, y + 75, fill="#FFF8E7",
-                                outline="#C9B58A", width=3, tags="hewan")
-        for dx, dy, r in ((-20, -25, 8), (18, -5, 10), (-8, 25, 7), (25, 35, 6)):
-            self.kanvas.create_oval(x + dx - r, y + dy - r, x + dx + r, y + dy + r,
-                                    fill="#E8D9B5", outline="", tags="hewan")
+        if pet is not None:
+            pet.makan()
+            self.feedback_label.config(
+                text=f"{pet.nama} sudah diberi makan!"
+            )
+            self.refresh_status()
 
-    def _gambar_pengganti(self, pet, tahap):
-        """Dipakai jika file gambar belum ada di folder assets/."""
-        r = 60 if tahap == "Anak" else 95
-        x, y = PUSAT_X, PUSAT_Y
-        self.kanvas.create_oval(x - r, y - r, x + r, y + r, fill=tema.HIJAU_MUDA,
-                                outline=tema.DARK, width=3, tags="hewan")
-        for sisi in (-1, 1):
-            self.kanvas.create_oval(x + sisi * r * 0.35 - 7, y - r * 0.25 - 7,
-                                    x + sisi * r * 0.35 + 7, y - r * 0.25 + 7,
-                                    fill=tema.TEKS, outline="", tags="hewan")
-        self.kanvas.create_text(x, y + r * 0.45, text=pet.jenis, fill=tema.DARK,
-                                font=("Arial", 12, "bold"), tags="hewan")
-
-    def tampil_bubble(self, teks, durasi=2500):
-        """Gelembung ucapan di atas hewan; hilang sendiri setelah `durasi` ms."""
-        self.kanvas.delete("bubble")
-        if self.id_bubble is not None:
-            self.after_cancel(self.id_bubble)
-        t = self.kanvas.create_text(PUSAT_X, 45, text=teks, width=320,
-                                    font=("Arial", 12, "bold"), fill=tema.TEKS,
-                                    justify="center", tags="bubble")
-        x1, y1, x2, y2 = self.kanvas.bbox(t)
-        kotak = self.kanvas.create_rectangle(x1 - 12, y1 - 8, x2 + 12, y2 + 8,
-                                             fill=tema.PUTIH, outline=tema.DARK,
-                                             width=2, tags="bubble")
-        self.kanvas.tag_lower(kotak, t)
-        self.id_bubble = self.after(durasi, lambda: self.kanvas.delete("bubble"))
-
-    def perbarui(self):
-        """Segarkan header, bar status, tombol, dan gambar hewan."""
+    def aksi_bermain(self):
+        """Mengajak hewan bermain."""
         pet = self.app.pet
-        tahap = pet.tahap_evolusi()
-        self.lbl_nama.config(text=pet.nama)
-        self.lbl_info.config(text="%s  |  Level %d  |  %s" % (pet.jenis, pet.level, tahap))
-        self.bar_lapar.atur(pet.lapar)
-        self.bar_energi.atur(pet.energi)
-        self.bar_mood.atur(pet.mood)
-        self.lbl_poin.config(text="Poin: %d" % pet.poin)
-        if tahap != self.tahap_tampil:
-            self.muat_tampilan()
-        telur = tahap == "Telur"
-        for kunci in ("makan", "bermain", "tidur"):
-            self.tombol[kunci].config(state="disabled" if telur else "normal")
-        self.lbl_petunjuk.config(
-            text="Masih berupa telur. Jawab kuis supaya menetas di level 3!" if telur else "")
 
-    # ------------------------------------------------------------------
-    # Aksi pemain
-    # ------------------------------------------------------------------
-    def aksi(self, nama_method):
-        """Jalankan makan / bermain / tidur pada hewan.
-        Polymorphism: bermain() menghasilkan efek dan pesan berbeda tiap satwa."""
+        if pet is not None:
+            pesan = pet.bermain()
+            self.feedback_label.config(text=pesan)
+            self.refresh_status()
+
+    def aksi_tidur(self):
+        """Membuat hewan beristirahat."""
         pet = self.app.pet
-        pesan = getattr(pet, nama_method)()
-        self.perbarui()
-        self.tampil_bubble(pesan)
 
-    # ------------------------------------------------------------------
-    # Timer dan animasi
-    # ------------------------------------------------------------------
-    def mulai_loop(self):
-        for id_lama in (self.id_tick, self.id_anim):
-            if id_lama is not None:
-                self.after_cancel(id_lama)
-        self.id_tick = self.after(JEDA_TICK, self._tick)
-        self._animasi()
+        if pet is not None:
+            pet.tidur()
+            self.feedback_label.config(
+                text=f"{pet.nama} sedang beristirahat!"
+            )
+            self.refresh_status()
 
-    def _tick(self):
-        """Tiap 3 detik: status hewan berubah (hanya jika layar ini terlihat)."""
+    def tick(self):
+        """Mengurangi status hewan setiap 3 detik."""
+        self.after_id = None
+
         pet = self.app.pet
-        if pet is not None and self.winfo_ismapped():
+
+        if pet is not None:
             pet.kurangi_status()
-            self.perbarui()
-            pesan = pet.kondisi()
-            if pesan and pet.tahap_evolusi() != "Telur":
-                self.tampil_bubble(pesan)
-        self.id_tick = self.after(JEDA_TICK, self._tick)
+            self.refresh_status()
 
-    def _animasi(self):
-        """Gerak naik-turun halus supaya hewan terlihat hidup."""
-        if self.app.pet is not None and self.winfo_ismapped():
-            self.fase += 0.25
-            dy = 5 * math.sin(self.fase)
-            self.kanvas.move("hewan", 0, dy - self.dy_terakhir)
-            self.dy_terakhir = dy
-        self.id_anim = self.after(JEDA_ANIMASI, self._animasi)
+        self.after_id = self.after(3000, self.tick)
+
+    def go_to_quiz(self):
+        """Berpindah ke halaman kuis."""
+        self.app.show_frame("QuizScreen")
