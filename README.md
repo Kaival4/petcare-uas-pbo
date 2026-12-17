@@ -37,3 +37,9 @@ python main.py
 - Gabung ke `main` lewat Pull Request.
 - Pesan commit jelas, contoh: `Tambah kelas Komodo dengan override suara()`.
 - Setiap kelas dan method wajib punya komentar penjelasan.
+
+## Pembaruan tampilan kuis Full HD
+- Progress 10 soal kini membentang mengikuti lebar jendela.
+- Area pertanyaan dan pilihan jawaban memakai kolom fleksibel agar tidak terpotong.
+- Panel kanan menampilkan ilustrasi satwa dari penggambar internal dan fakta konservasi terkait.
+- Ilustrasi memakai skala proporsional, bukan ditarik untuk memenuhi area.
