@@ -73,8 +73,8 @@ class QuizScreen(tk.Frame):
         self.lbl_soal = tk.Label(
             self.kartu, text="", font=("Arial", 22, "bold"),
             fg=tema.DARK, bg=tema.PUTIH, wraplength=1200,
-            justify="left", anchor="w", padx=28, pady=(4, 26))
-        self.lbl_soal.pack(fill="x")
+            justify="left", anchor="w", padx=28)
+        self.lbl_soal.pack(fill="x", pady=(4, 26))
 
         self.area = tk.Frame(self.kolom_soal, bg=tema.BG)
         self.area.grid(row=1, column=0, sticky="ew")
