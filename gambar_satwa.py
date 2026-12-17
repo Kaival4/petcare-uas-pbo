@@ -40,21 +40,29 @@ class Kuas:
     (dewasa), kecil (anak), atau sangat kecil (pratinjau di menu).
     """
 
-    def __init__(self, kanvas, ox, oy, skala=1.0, tag="hewan", tepi=TEPI):
+    def __init__(self, kanvas, ox, oy, skala=1.0, tag="hewan", tepi=TEPI,
+                 sx=1.0, sy=1.0, ukuran=1.0):
         self.k = kanvas
         self.ox, self.oy, self.s = ox, oy, skala
+        self.sx, self.sy = sx, sy
+        # Posisi latar boleh melebar mengikuti canvas, tetapi detail kecil
+        # (matahari, batu, bunga) tetap memakai skala seragam agar tidak gepeng.
+        self.ukuran = ukuran
         self.tag = tag
         self.tepi = tepi            # "" = tanpa garis tepi
 
     def anak_kuas(self, dx, dy, faktor=1.0):
         """Kuas baru dengan titik asal di (dx, dy) lokal, mis. untuk kepala."""
-        return Kuas(self.k, self.ox + dx * self.s, self.oy + dy * self.s,
-                    self.s * faktor, self.tag, self.tepi)
+        return Kuas(self.k, self.ox + dx * self.s * self.sx,
+                    self.oy + dy * self.s * self.sy,
+                    self.s * faktor, self.tag, self.tepi,
+                    self.sx, self.sy, self.ukuran)
 
     def _xy(self, titik):
         hasil = []
         for px, py in titik:
-            hasil += [self.ox + px * self.s, self.oy + py * self.s]
+            hasil += [self.ox + px * self.s * self.sx,
+                      self.oy + py * self.s * self.sy]
         return hasil
 
     def _tebal(self, w):
@@ -62,8 +70,12 @@ class Kuas:
 
     def oval(self, cx, cy, rx, ry, fill, w=2, tepi=True):
         """Gambar oval berpusat di (cx, cy) dengan jari-jari rx dan ry."""
-        x0, y0 = self._xy([(cx - rx, cy - ry)])
-        x1, y1 = self._xy([(cx + rx, cy + ry)])
+        pusat_x = self.ox + cx * self.s * self.sx
+        pusat_y = self.oy + cy * self.s * self.sy
+        rx *= self.s * self.ukuran
+        ry *= self.s * self.ukuran
+        x0, y0 = pusat_x - rx, pusat_y - ry
+        x1, y1 = pusat_x + rx, pusat_y + ry
         warna_tepi = self.tepi if (tepi and self.tepi) else ""
         return self.k.create_oval(x0, y0, x1, y1, fill=fill, outline=warna_tepi,
                                   width=self._tebal(w) if warna_tepi else 0,
@@ -190,7 +202,15 @@ class GambarSatwa(ABC):
             warna = campur(self.LANGIT_ATAS, self.LANGIT_BAWAH, i / (n - 1))
             self.kanvas.create_rectangle(0, i * tinggi / n, lebar, (i + 1) * tinggi / n + 1,
                                          fill=warna, outline="", tags="latar")
-        self._gambar_latar(Kuas(self.kanvas, 0, 0, 1.0, "latar", tepi=""),
+        # Ilustrasi habitat awal dirancang pada bidang 460 x 700. Pada layar
+        # Full HD, posisi elemen diperluas secara horizontal agar memenuhi
+        # canvas. Ukuran detail (matahari, batu, bunga) tetap seragam sehingga
+        # tidak berubah menjadi oval/gepeng.
+        sx = max(1.0, lebar / 460.0)
+        sy = max(1.0, tinggi / 700.0)
+        ukuran = min(sx, sy)
+        self._gambar_latar(Kuas(self.kanvas, 0, 0, 1.0, "latar", tepi="",
+                                sx=sx, sy=sy, ukuran=ukuran),
                            lebar, tinggi, tanah)
         self.kanvas.tag_lower("latar")
 
