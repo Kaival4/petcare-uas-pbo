@@ -19,8 +19,8 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("PetCare: Rawat Satwa Langka Sambil Belajar")
-        self.geometry("820x660")
-        self.minsize(820, 660)
+        self.geometry("1280x820")
+        self.minsize(1050, 720)
 
         # Data yang dipakai bersama oleh semua layar
         self.pet = None                     # diisi saat pemain memilih satwa

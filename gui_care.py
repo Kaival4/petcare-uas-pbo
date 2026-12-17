@@ -14,9 +14,9 @@ import tema
 from sprite import PengelolaGambar
 from gambar_satwa import buat_penggambar
 
-LEBAR, TINGGI = 460, 380
-PUSAT_X, PUSAT_Y = LEBAR // 2, 215
-TANAH = 322             # garis tanah tempat hewan berdiri
+LEBAR, TINGGI = 650, 500
+PUSAT_X, PUSAT_Y = LEBAR // 2, 300
+TANAH = 425             # garis tanah tempat hewan berdiri
 JEDA_TICK = 3000        # ms: status hewan berubah tiap 3 detik
 JEDA_ANIMASI = 80       # ms: kecepatan gerak naik-turun
 
@@ -24,7 +24,7 @@ JEDA_ANIMASI = 80       # ms: kecepatan gerak naik-turun
 class BarStatus(tk.Canvas):
     """Bar status membulat: hijau (baik), oranye (waspada), merah (buruk)."""
 
-    def __init__(self, parent, judul, tinggi_buruk=False, lebar=240):
+    def __init__(self, parent, judul, tinggi_buruk=False, lebar=260):
         super().__init__(parent, width=lebar, height=40, bg=tema.BG,
                          highlightthickness=0)
         self.judul = judul
@@ -70,28 +70,36 @@ class CareScreen(tk.Frame):
         self.id_bubble = None
         self.id_tick = None
         self.id_anim = None
+        self.id_aksi = None
+        self.fase_aksi = 0
 
-        self.lbl_nama = tema.buat_label(self, "", ("Arial", 20, "bold"), tema.DARK)
-        self.lbl_nama.pack(pady=(14, 0))
-        self.lbl_info = tema.buat_label(self, "", tema.FONT_SUB)
-        self.lbl_info.pack(pady=(0, 8))
+        header = tk.Frame(self, bg=tema.BG)
+        header.pack(fill="x", pady=(20, 12))
+        self.lbl_nama = tema.buat_label(header, "", ("Arial", 26, "bold"), tema.DARK)
+        self.lbl_nama.pack()
+        self.lbl_info = tema.buat_label(header, "", ("Arial", 13, "bold"), tema.HIJAU)
+        self.lbl_info.pack(pady=(3, 0))
+        tema.buat_label(header, "Pusat Perawatan Satwa • Jaga kesehatan, energi, dan kebahagiaanmu!",
+                        ("Arial", 11), "#668274").pack(pady=(5, 0))
 
         isi = tk.Frame(self, bg=tema.BG)
-        isi.pack()
+        isi.pack(expand=True)
         self.kanvas = tk.Canvas(isi, width=LEBAR, height=TINGGI, highlightthickness=0)
         self.kanvas.grid(row=0, column=0, padx=(20, 12))
         self.kanvas.create_rectangle(0, 0, LEBAR, TINGGI, fill=tema.BG,
                                      outline="", tags="latar")
 
-        panel = tk.Frame(isi, bg=tema.BG)
-        panel.grid(row=0, column=1, sticky="n", padx=(0, 20))
+        panel = tk.Frame(isi, bg=tema.PUTIH, highlightthickness=1,
+                         highlightbackground="#C8DED0", padx=22, pady=18)
+        panel.grid(row=0, column=1, sticky="n", padx=(18, 24), pady=8)
         self.bar_lapar = BarStatus(panel, "Lapar", tinggi_buruk=True)
         self.bar_energi = BarStatus(panel, "Energi")
         self.bar_mood = BarStatus(panel, "Mood")
         for bar in (self.bar_lapar, self.bar_energi, self.bar_mood):
             bar.pack(pady=3)
-        self.lbl_poin = tema.buat_label(panel, "", tema.FONT_TEKS)
-        self.lbl_poin.pack(pady=(8, 10))
+        self.lbl_poin = tk.Label(panel, text="", font=("Arial", 15, "bold"),
+                                 fg=tema.ORANYE, bg=tema.PUTIH)
+        self.lbl_poin.pack(pady=(8, 12))
 
         self.tombol = {}
         for kunci, teks, warna in (("makan", "Beri Makan", tema.HIJAU),
@@ -106,8 +114,8 @@ class CareScreen(tk.Frame):
             "LeaderboardScreen"), tema.DARK, lebar=20).pack(pady=3)
         tema.buat_tombol(panel, "Menu Utama", lambda: self.app.show_frame(
             "MenuScreen"), tema.DARK, lebar=20).pack(pady=3)
-        self.lbl_petunjuk = tk.Label(panel, text="", font=("Arial", 11),
-                                     fg=tema.MERAH, bg=tema.BG, wraplength=240,
+        self.lbl_petunjuk = tk.Label(panel, text="", font=("Arial", 10, "bold"),
+                                     fg=tema.MERAH, bg=tema.PUTIH, wraplength=250,
                                      justify="left")
         self.lbl_petunjuk.pack(pady=(8, 0))
 
@@ -115,6 +123,10 @@ class CareScreen(tk.Frame):
     # Dipanggil App setiap layar ini ditampilkan
     # ------------------------------------------------------------------
     def on_show(self):
+        if self.id_aksi is not None:
+            self.after_cancel(self.id_aksi)
+            self.id_aksi = None
+        self.kanvas.delete("aksi")
         pet = self.app.pet
         if pet is None:
             messagebox.showinfo("Belum ada hewan", "Pilih satwa dulu di menu.")
@@ -197,12 +209,39 @@ class CareScreen(tk.Frame):
     # Aksi pemain
     # ------------------------------------------------------------------
     def aksi(self, nama_method):
-        """Jalankan makan / bermain / tidur pada hewan.
-        Polymorphism: bermain() menghasilkan efek dan pesan berbeda tiap satwa."""
+        """Jalankan aksi perawatan dan tampilkan ekspresi animasi yang sesuai."""
         pet = self.app.pet
         pesan = getattr(pet, nama_method)()
         self.perbarui()
         self.tampil_bubble(pesan)
+        if not any(kata in pesan.lower() for kata in ("belum", "terlalu", "masih", "kenyang")):
+            self.animasi_aksi(nama_method)
+
+    def animasi_aksi(self, aksi):
+        """Ekspresi visual singkat: makan lahap, menari, atau tidur pulas."""
+        if self.id_aksi is not None:
+            self.after_cancel(self.id_aksi)
+        self.kanvas.delete("aksi")
+        ekspresi = {
+            "makan": ("(๑´ڡ`๑)  NYAM NYAM!", "#B66A24"),
+            "bermain": ("♪ ٩(ˊᗜˋ*)و ♪", "#247A61"),
+            "tidur": ("(-ᴗ-) z Z Z", "#5576A8")
+        }
+        teks, warna = ekspresi[aksi]
+        self.fase_aksi = 0
+        self._gerak_aksi(teks, warna, 0)
+
+    def _gerak_aksi(self, teks, warna, langkah):
+        """Gerakkan tulisan ekspresi agar aksi terasa hidup."""
+        self.kanvas.delete("aksi")
+        if langkah >= 12:
+            return
+        naik = -abs(6 * math.sin(langkah * 0.65)) if langkah < 9 else 0
+        self.kanvas.create_text(PUSAT_X, 105 + naik, text=teks,
+                                font=("Arial", 19, "bold"), fill=warna,
+                                tags="aksi")
+        self.id_aksi = self.after(150, lambda: self._gerak_aksi(
+            teks, warna, langkah + 1))
 
     # ------------------------------------------------------------------
     # Timer dan animasi

@@ -4,6 +4,13 @@ Proyek UAS Pemrograman Berorientasi Objek, Kelompok 6 2025B.
 Aplikasi simulasi desktop (Python + Tkinter) untuk merawat satwa langka Indonesia
 (Komodo, Orangutan, Jalak Bali) sambil menjawab kuis edukasi.
 
+## Pembaruan PetCare 2.0
+- Tampilan jendela diperbesar dan menu/perawatan ditata lebih lapang.
+- Animasi ekspresi singkat untuk makan, bermain, dan tidur.
+- Bank soal berisi 31 pertanyaan; 10 soal acak ditampilkan setiap sesi.
+- Progres hewan tetap tersimpan saat berpindah ke leaderboard atau menu.
+- Tersedia tombol "Lanjut Rawat Hewan" dari leaderboard dan menu utama.
+
 ## Cara menjalankan
 ```
 python main.py

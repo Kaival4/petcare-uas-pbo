@@ -12,7 +12,7 @@ import tema
 from quiz import MultipleChoice, TrueFalse, FillBlank
 from gambar_satwa import buat_penggambar
 
-JUMLAH_SOAL = 5
+JUMLAH_SOAL = 10
 
 
 class QuizScreen(tk.Frame):
@@ -29,7 +29,7 @@ class QuizScreen(tk.Frame):
         # ----- Tampilan soal -----
         self.frame_soal = tk.Frame(self, bg=tema.BG)
         tema.buat_banner(self.frame_soal, "Kuis Edukasi",
-                         "Jawab dengan benar supaya hewanmu naik level").pack(fill="x")
+                         "10 pertanyaan acak • Kumpulkan poin untuk merawat dan mengembangkan satwamu").pack(fill="x")
         self.progres = tk.Canvas(self.frame_soal, height=44, bg=tema.BG,
                                  highlightthickness=0)
         self.progres.pack(fill="x", padx=40, pady=(8, 0))
@@ -201,7 +201,7 @@ class QuizScreen(tk.Frame):
         for w in self.frame_hasil.winfo_children():
             w.destroy()
         tema.buat_banner(self.frame_hasil, "Kuis Selesai!",
-                         "Skormu sudah masuk leaderboard").pack(fill="x")
+                         "Hebat! Poin tersimpan. Sekarang lanjut rawat satwamu!").pack(fill="x")
 
         # hewan senang + bintang penilaian
         kanvas = tk.Canvas(self.frame_hasil, width=420, height=225, bg=tema.BG,

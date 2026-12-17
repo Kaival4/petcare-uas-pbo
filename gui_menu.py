@@ -18,7 +18,7 @@ class KartuSatwa(tk.Canvas):
     """Kartu pilihan satwa: gambar pratinjau, nama, dan info singkat.
     Diklik untuk memilih; kartu terpilih diberi bingkai hijau."""
 
-    LEBAR, TINGGI = 200, 190
+    LEBAR, TINGGI = 235, 220
 
     def __init__(self, parent, jenis, var_satwa):
         super().__init__(parent, width=self.LEBAR, height=self.TINGGI,
@@ -39,11 +39,11 @@ class KartuSatwa(tk.Canvas):
                               width=4 if terpilih else 2)
         # Pratinjau memakai kelas penggambar yang sama dengan layar perawatan
         penggambar = buat_penggambar(self.jenis, self)
-        penggambar.gambar("Dewasa", self.LEBAR // 2 + 6, 118,
-                          skala=penggambar.SKALA_PRATINJAU / penggambar.SKALA_DEWASA)
-        self.create_text(self.LEBAR // 2, 140, text=self.jenis,
-                         font=("Arial", 13, "bold"), fill=tema.DARK)
-        self.create_text(self.LEBAR // 2, 160, text=INFO_KARTU[self.jenis],
+        penggambar.gambar("Dewasa", self.LEBAR // 2 + 6, 140,
+                          skala=(penggambar.SKALA_PRATINJAU * 1.12) / penggambar.SKALA_DEWASA)
+        self.create_text(self.LEBAR // 2, 172, text=self.jenis,
+                         font=("Arial", 15, "bold"), fill=tema.DARK)
+        self.create_text(self.LEBAR // 2, 196, text=INFO_KARTU[self.jenis],
                          font=("Arial", 10), fill=tema.TEKS)
 
 
@@ -57,11 +57,13 @@ class MenuScreen(tk.Frame):
         self.var_satwa = tk.StringVar(value="")
         self.var_nama = tk.StringVar()
 
-        tema.buat_label(self, "PetCare", tema.FONT_JUDUL, tema.DARK).pack(pady=(28, 2))
-        tema.buat_label(self, "Rawat Satwa Langka Sambil Belajar",
-                        tema.FONT_SUB).pack(pady=(0, 16))
+        tema.buat_banner(self, "PETCARE", "RAWAT • BELAJAR • LESTARIKAN SATWA LANGKA", 104).pack(fill="x")
+        tema.buat_label(self, "Satu sahabat kecil, satu misi besar untuk alam.",
+                        ("Arial", 18, "bold"), tema.DARK).pack(pady=(28, 6))
+        tema.buat_label(self, "Pilih satwa yang ingin kamu rawat dan bantu tumbuh sehat setiap hari.",
+                        ("Arial", 12), "#668274").pack(pady=(0, 22))
 
-        tema.buat_label(self, "Pilih satwa:").pack()
+        tema.buat_label(self, "PILIH SAHABATMU", ("Arial", 12, "bold"), tema.HIJAU).pack()
         baris = tk.Frame(self, bg=tema.BG)
         baris.pack(pady=10)
         for nama in self.SATWA:
@@ -78,8 +80,13 @@ class MenuScreen(tk.Frame):
         tema.buat_tombol(tombol, "Langsung Main Kuis", self.mulai_kuis,
                          tema.ORANYE).grid(row=0, column=1, padx=5, pady=4)
         tema.buat_tombol(tombol, "Leaderboard", lambda: self.app.show_frame(
-            "LeaderboardScreen"), tema.DARK, lebar=46).grid(
-            row=1, column=0, columnspan=2, pady=4)
+            "LeaderboardScreen"), tema.DARK, lebar=22).grid(
+            row=1, column=0, padx=5, pady=4)
+        self.btn_lanjut = tema.buat_tombol(tombol, "Lanjut Rawat Hewan",
+            self.lanjut_rawat, "#247A61", lebar=22)
+        self.btn_lanjut.grid(row=1, column=1, padx=5, pady=4)
+        tema.buat_label(self, "MISI KAMU: beri makan • ajak bermain • istirahatkan • jawab kuis • naikkan level",
+                        ("Arial", 10, "bold"), "#668274").pack(pady=(24, 10))
 
     def _buat_hewan(self):
         """Buat objek hewan dari pilihan pemain dan simpan di app.pet.
@@ -100,7 +107,15 @@ class MenuScreen(tk.Frame):
         if self._buat_hewan():
             self.app.show_frame("QuizScreen")
 
+    def lanjut_rawat(self):
+        """Lanjutkan hewan sebelumnya tanpa menghapus progres perawatan."""
+        if self.app.pet is not None:
+            self.app.show_frame("CareScreen")
+        else:
+            messagebox.showinfo("Belum ada hewan", "Pilih satwa dan mulai merawat dulu ya.")
+
     def on_show(self):
-        """Dipanggil setiap layar ini ditampilkan: kosongkan isian."""
+        """Perbarui menu tanpa menghapus hewan yang sedang dirawat."""
         self.var_satwa.set("")
         self.var_nama.set("")
+        self.btn_lanjut.config(state="normal" if self.app.pet is not None else "disabled")

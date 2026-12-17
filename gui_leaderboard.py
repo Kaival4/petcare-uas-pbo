@@ -48,8 +48,18 @@ class LeaderboardScreen(tk.Frame):
         tombol.pack(pady=4)
         tema.buat_tombol(tombol, "Export CSV", self.export_csv, tema.ORANYE).grid(
             row=0, column=0, padx=5)
-        tema.buat_tombol(tombol, "Kembali ke Menu", lambda: self.app.show_frame(
-            "MenuScreen"), tema.DARK).grid(row=0, column=1, padx=5)
+        tema.buat_tombol(tombol, "Lanjut Rawat Hewan", self.lanjut_rawat,
+                         tema.HIJAU, lebar=22).grid(row=0, column=1, padx=5)
+        tema.buat_tombol(tombol, "Menu Utama", lambda: self.app.show_frame(
+            "MenuScreen"), tema.DARK, lebar=18).grid(row=0, column=2, padx=5)
+
+
+    def lanjut_rawat(self):
+        """Kembali ke hewan yang sedang dirawat tanpa membuat sesi baru."""
+        if self.app.pet is not None:
+            self.app.show_frame("CareScreen")
+        else:
+            self.app.show_frame("MenuScreen")
 
     def on_show(self):
         """Dipanggil setiap layar ini ditampilkan: muat ulang isi tabel."""
