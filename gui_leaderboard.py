@@ -13,29 +13,43 @@ class LeaderboardScreen(tk.Frame):
         super().__init__(parent, bg=tema.BG)
         self.app = app
 
-        tema.buat_label(self, "Leaderboard", ("Arial", 22, "bold"),
-                        tema.DARK).pack(pady=(25, 12))
+        tema.buat_banner(self, "Leaderboard", "10 skor tertinggi pemain PetCare").pack(fill="x")
 
         gaya = ttk.Style()
-        gaya.configure("Treeview", rowheight=28, font=("Arial", 12))
-        gaya.configure("Treeview.Heading", font=("Arial", 12, "bold"))
+        gaya.theme_use("clam")                      # tema yang mudah diberi warna
+        gaya.configure("Treeview", rowheight=34, font=("Arial", 12), background=tema.PUTIH,
+                       fieldbackground=tema.PUTIH, foreground=tema.TEKS, borderwidth=0)
+        gaya.configure("Treeview.Heading", font=("Arial", 12, "bold"), background=tema.HIJAU,
+                       foreground=tema.PUTIH, relief="flat", padding=8)
+        gaya.map("Treeview.Heading", background=[("active", tema.DARK)])
+        gaya.map("Treeview", background=[("selected", tema.HIJAU_MUDA)],
+                 foreground=[("selected", tema.TEKS)])
 
         kolom = ("rank", "nama", "satwa", "level", "poin")
-        self.tabel = ttk.Treeview(self, columns=kolom, show="headings", height=10)
+        self.tabel = ttk.Treeview(self, columns=kolom, show="headings", height=10,
+                                  selectmode="none")
         judul = {"rank": "Peringkat", "nama": "Nama", "satwa": "Satwa",
                  "level": "Level", "poin": "Poin"}
         lebar = {"rank": 90, "nama": 220, "satwa": 150, "level": 80, "poin": 100}
         for k in kolom:
             self.tabel.heading(k, text=judul[k])
             self.tabel.column(k, width=lebar[k], anchor="center")
-        self.tabel.pack(padx=30)
+        # warna baris: juara 1-3 dan baris selang-seling
+        self.tabel.tag_configure("emas", background="#FFEFB3", font=("Arial", 12, "bold"))
+        self.tabel.tag_configure("perak", background="#E6ECF0", font=("Arial", 12, "bold"))
+        self.tabel.tag_configure("perunggu", background="#F5DDC5", font=("Arial", 12, "bold"))
+        self.tabel.tag_configure("genap", background="#F2F8F4")
+        self.tabel.pack(padx=30, pady=(16, 0))
 
         self.lbl_kosong = tema.buat_label(self, "", tema.FONT_TEKS)
         self.lbl_kosong.pack(pady=8)
 
-        tema.buat_tombol(self, "Export CSV", self.export_csv, tema.ORANYE).pack(pady=4)
-        tema.buat_tombol(self, "Kembali ke Menu", lambda: self.app.show_frame(
-            "MenuScreen"), tema.DARK).pack(pady=4)
+        tombol = tk.Frame(self, bg=tema.BG)
+        tombol.pack(pady=4)
+        tema.buat_tombol(tombol, "Export CSV", self.export_csv, tema.ORANYE).grid(
+            row=0, column=0, padx=5)
+        tema.buat_tombol(tombol, "Kembali ke Menu", lambda: self.app.show_frame(
+            "MenuScreen"), tema.DARK).grid(row=0, column=1, padx=5)
 
     def on_show(self):
         """Dipanggil setiap layar ini ditampilkan: muat ulang isi tabel."""
@@ -43,7 +57,8 @@ class LeaderboardScreen(tk.Frame):
             self.tabel.delete(baris)
         data = self.app.leaderboard.top(10)
         for no, e in enumerate(data, start=1):
-            self.tabel.insert("", "end",
+            tag = {1: "emas", 2: "perak", 3: "perunggu"}.get(no, "genap" if no % 2 == 0 else "")
+            self.tabel.insert("", "end", tags=(tag,),
                               values=(no, e["nama"], e["satwa"], e["level"], e["poin"]))
         self.lbl_kosong.config(text="" if data else "Belum ada skor. Mainkan kuis dulu ya!")
 

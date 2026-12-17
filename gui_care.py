@@ -1,9 +1,10 @@
 """
 gui_care.py - Layar perawatan hewan (status, makan, main, tidur).
 
-Hewan terlihat hidup walau hanya 1 gambar: gambar bergerak naik-turun,
-ada gelembung ucapan, warna bar berubah sesuai kondisi, dan ukuran gambar
-berubah saat berevolusi (telur -> anak -> dewasa).
+Hewan, telur, dan latar digambar lewat kode (lihat gambar_satwa.py), jadi
+tidak butuh file gambar. Hewan bergerak naik-turun, ada gelembung ucapan,
+warna bar berubah sesuai kondisi, dan bentuk berubah saat berevolusi
+(telur -> anak -> dewasa). Jika ada file PNG di folder assets/, PNG dipakai.
 """
 import math
 import tkinter as tk
@@ -11,19 +12,20 @@ from tkinter import messagebox
 
 import tema
 from sprite import PengelolaGambar
+from gambar_satwa import buat_penggambar
 
-LATAR = {"Komodo": "#F3E9D2", "Orangutan": "#E1EFD8", "Jalak Bali": "#DCEBF5"}
 LEBAR, TINGGI = 460, 380
 PUSAT_X, PUSAT_Y = LEBAR // 2, 215
+TANAH = 322             # garis tanah tempat hewan berdiri
 JEDA_TICK = 3000        # ms: status hewan berubah tiap 3 detik
 JEDA_ANIMASI = 80       # ms: kecepatan gerak naik-turun
 
 
 class BarStatus(tk.Canvas):
-    """Bar status berwarna: hijau (baik), oranye (waspada), merah (buruk)."""
+    """Bar status membulat: hijau (baik), oranye (waspada), merah (buruk)."""
 
     def __init__(self, parent, judul, tinggi_buruk=False, lebar=240):
-        super().__init__(parent, width=lebar, height=34, bg=tema.BG,
+        super().__init__(parent, width=lebar, height=40, bg=tema.BG,
                          highlightthickness=0)
         self.judul = judul
         self.lebar = lebar
@@ -41,11 +43,17 @@ class BarStatus(tk.Canvas):
     def atur(self, nilai):
         """Gambar ulang bar sesuai nilai 0-100."""
         self.delete("all")
-        self.create_text(0, 8, text="%s: %d" % (self.judul, nilai), anchor="w",
+        self.create_text(0, 9, text=self.judul, anchor="w",
                          font=("Arial", 11, "bold"), fill=tema.TEKS)
-        self.create_rectangle(0, 18, self.lebar, 30, fill="#CFE0D5", outline="")
-        self.create_rectangle(0, 18, self.lebar * nilai / 100, 30,
-                              fill=self._warna(nilai), outline="")
+        self.create_text(self.lebar, 9, text="%d" % nilai, anchor="e",
+                         font=("Arial", 11, "bold"), fill=self._warna(nilai))
+        # jalur dan isi bar dengan ujung membulat
+        self.create_line(7, 28, self.lebar - 7, 28, width=14, capstyle="round",
+                         fill="#CFE0D5")
+        if nilai > 0:
+            ujung = max(7, 7 + (self.lebar - 14) * nilai / 100)
+            self.create_line(7, 28, ujung, 28, width=14, capstyle="round",
+                             fill=self._warna(nilai))
 
 
 class CareScreen(tk.Frame):
@@ -53,7 +61,8 @@ class CareScreen(tk.Frame):
         super().__init__(parent, bg=tema.BG)
         self.app = app
         self.gambar = PengelolaGambar()
-        self.tahap_tampil = None        # tahap yang sedang digambar
+        self.tahap_tampil = None        # (tahap, level) yang sedang digambar
+        self.penggambar = {}            # cache: jenis satwa -> objek penggambar
         self.pet_terakhir = None        # untuk mendeteksi evolusi antar kunjungan
         self.tahap_terakhir = None
         self.fase = 0.0                 # untuk gerak naik-turun
@@ -73,8 +82,6 @@ class CareScreen(tk.Frame):
         self.kanvas.grid(row=0, column=0, padx=(20, 12))
         self.kanvas.create_rectangle(0, 0, LEBAR, TINGGI, fill=tema.BG,
                                      outline="", tags="latar")
-        self.kanvas.create_oval(PUSAT_X - 110, 315, PUSAT_X + 110, 355,
-                                fill="#C9D8CE", outline="", tags="tanah")
 
         panel = tk.Frame(isi, bg=tema.BG)
         panel.grid(row=0, column=1, sticky="n", padx=(0, 20))
@@ -134,42 +141,24 @@ class CareScreen(tk.Frame):
     # Menggambar
     # ------------------------------------------------------------------
     def muat_tampilan(self):
-        """Gambar hewan sesuai tahap evolusinya."""
+        """Gambar latar dan hewan sesuai jenis, tahap, dan level."""
         pet = self.app.pet
         tahap = pet.tahap_evolusi()
-        self.kanvas.itemconfig("latar", fill=LATAR.get(pet.jenis, tema.BG))
+        gambar = self.penggambar.get(pet.jenis)
+        if gambar is None:                      # polymorphism: 1 cara pakai, 3 bentuk
+            gambar = self.penggambar[pet.jenis] = buat_penggambar(pet.jenis, self.kanvas)
         self.kanvas.delete("hewan")
-        self.dy_terakhir = 0.0
-        if tahap == "Telur":
-            self._gambar_telur()
+        self.kanvas.delete("bayangan")
+        if self.tahap_tampil is None or self.tahap_tampil[2] != pet.jenis:
+            gambar.gambar_latar(LEBAR, TINGGI, TANAH)    # latar hanya digambar ulang
+        self.dy_terakhir = 0.0                            # jika satwanya berganti
+        foto = None if tahap == "Telur" else self.gambar.ambil(pet.jenis, tahap)
+        if foto is not None:                    # opsional: pakai PNG jika ada di assets/
+            self.kanvas.create_image(PUSAT_X, TANAH - 100, image=foto, tags="hewan")
         else:
-            foto = self.gambar.ambil(pet.jenis, tahap)
-            if foto is not None:
-                self.kanvas.create_image(PUSAT_X, PUSAT_Y, image=foto, tags="hewan")
-            else:
-                self._gambar_pengganti(pet, tahap)
-        self.tahap_tampil = tahap
-
-    def _gambar_telur(self):
-        x, y = PUSAT_X, PUSAT_Y + 20
-        self.kanvas.create_oval(x - 55, y - 75, x + 55, y + 75, fill="#FFF8E7",
-                                outline="#C9B58A", width=3, tags="hewan")
-        for dx, dy, r in ((-20, -25, 8), (18, -5, 10), (-8, 25, 7), (25, 35, 6)):
-            self.kanvas.create_oval(x + dx - r, y + dy - r, x + dx + r, y + dy + r,
-                                    fill="#E8D9B5", outline="", tags="hewan")
-
-    def _gambar_pengganti(self, pet, tahap):
-        """Dipakai jika file gambar belum ada di folder assets/."""
-        r = 60 if tahap == "Anak" else 95
-        x, y = PUSAT_X, PUSAT_Y
-        self.kanvas.create_oval(x - r, y - r, x + r, y + r, fill=tema.HIJAU_MUDA,
-                                outline=tema.DARK, width=3, tags="hewan")
-        for sisi in (-1, 1):
-            self.kanvas.create_oval(x + sisi * r * 0.35 - 7, y - r * 0.25 - 7,
-                                    x + sisi * r * 0.35 + 7, y - r * 0.25 + 7,
-                                    fill=tema.TEKS, outline="", tags="hewan")
-        self.kanvas.create_text(x, y + r * 0.45, text=pet.jenis, fill=tema.DARK,
-                                font=("Arial", 12, "bold"), tags="hewan")
+            gambar.gambar(tahap, PUSAT_X, TANAH, level=pet.level)
+        self.kanvas.tag_raise("bubble")
+        self.tahap_tampil = (tahap, pet.level, pet.jenis)
 
     def tampil_bubble(self, teks, durasi=2500):
         """Gelembung ucapan di atas hewan; hilang sendiri setelah `durasi` ms."""
@@ -196,7 +185,7 @@ class CareScreen(tk.Frame):
         self.bar_energi.atur(pet.energi)
         self.bar_mood.atur(pet.mood)
         self.lbl_poin.config(text="Poin: %d" % pet.poin)
-        if tahap != self.tahap_tampil:
+        if (tahap, pet.level, pet.jenis) != self.tahap_tampil:
             self.muat_tampilan()
         telur = tahap == "Telur"
         for kunci in ("makan", "bermain", "tidur"):

@@ -10,6 +10,7 @@ from tkinter import messagebox
 
 import tema
 from quiz import MultipleChoice, TrueFalse, FillBlank
+from gambar_satwa import buat_penggambar
 
 JUMLAH_SOAL = 5
 
@@ -27,20 +28,26 @@ class QuizScreen(tk.Frame):
 
         # ----- Tampilan soal -----
         self.frame_soal = tk.Frame(self, bg=tema.BG)
-        tema.buat_label(self.frame_soal, "Kuis Edukasi", ("Arial", 22, "bold"),
-                        tema.DARK).pack(pady=(25, 4))
-        self.lbl_info = tema.buat_label(self.frame_soal, "", tema.FONT_SUB)
-        self.lbl_info.pack(pady=(0, 18))
-        self.lbl_soal = tk.Label(self.frame_soal, text="", font=("Arial", 16, "bold"),
-                                 fg=tema.DARK, bg=tema.BG, wraplength=640, justify="center")
-        self.lbl_soal.pack(pady=(0, 16))
+        tema.buat_banner(self.frame_soal, "Kuis Edukasi",
+                         "Jawab dengan benar supaya hewanmu naik level").pack(fill="x")
+        self.progres = tk.Canvas(self.frame_soal, height=44, bg=tema.BG,
+                                 highlightthickness=0)
+        self.progres.pack(fill="x", padx=40, pady=(8, 0))
+        kartu = tk.Frame(self.frame_soal, bg=tema.PUTIH, highlightthickness=2,
+                         highlightbackground="#C5D6CB")
+        kartu.pack(padx=60, pady=(4, 12), fill="x")
+        self.lbl_soal = tk.Label(kartu, text="", font=("Arial", 16, "bold"),
+                                 fg=tema.DARK, bg=tema.PUTIH, wraplength=620,
+                                 justify="center", pady=20, padx=16)
+        self.lbl_soal.pack()
         self.area = tk.Frame(self.frame_soal, bg=tema.BG)    # tempat pilihan jawaban
-        self.area.pack(pady=6)
-        self.lbl_umpan = tk.Label(self.frame_soal, text="", font=tema.FONT_TEKS,
+        self.area.pack(pady=2)
+        self.lbl_umpan = tk.Label(self.frame_soal, text="", font=("Arial", 13, "bold"),
                                   bg=tema.BG, wraplength=640)
-        self.lbl_umpan.pack(pady=12)
+        self.lbl_umpan.pack(pady=10)
         self.btn_aksi = tema.buat_tombol(self.frame_soal, "Jawab", self.aksi)
         self.btn_aksi.pack(pady=4)
+        self.opsi_widget = {}                                # nilai -> Radiobutton
 
         # ----- Tampilan hasil -----
         self.frame_hasil = tk.Frame(self, bg=tema.BG)
@@ -66,13 +73,12 @@ class QuizScreen(tk.Frame):
         """Tampilkan soal ke-`indeks`. Widget jawaban berbeda untuk tiap tipe soal."""
         soal = self.daftar_soal[self.indeks]
         self.sudah_jawab = False
-        self.lbl_info.config(
-            text="Soal %d dari %d   |   Benar: %d" % (
-                self.indeks + 1, len(self.daftar_soal), self.benar))
+        self.gambar_progres()
         self.lbl_soal.config(text=soal.teks)
         self.lbl_umpan.config(text="")
         for w in self.area.winfo_children():
             w.destroy()
+        self.opsi_widget = {}
         self.var_pilihan.set(-1)
         self.var_isian.set("")
 
@@ -84,16 +90,54 @@ class QuizScreen(tk.Frame):
             self._radio("Salah", 0)
         elif isinstance(soal, FillBlank):
             isian = tk.Entry(self.area, textvariable=self.var_isian,
-                             font=tema.FONT_TEKS, width=28, justify="center")
-            isian.pack(pady=6)
+                             font=("Arial", 15), width=26, justify="center",
+                             relief="flat", highlightthickness=2,
+                             highlightbackground="#C5D6CB", highlightcolor=tema.HIJAU)
+            isian.pack(pady=10, ipady=8)
             isian.focus_set()
             isian.bind("<Return>", lambda e: self.aksi())
         self.btn_aksi.config(text="Jawab")
 
+    def gambar_progres(self):
+        """Bar progres 5 kotak + teks 'Soal x dari y' dan jumlah benar."""
+        k = self.progres
+        k.delete("all")
+        total = len(self.daftar_soal)
+        lebar = k.winfo_width() if k.winfo_width() > 10 else 700
+        k.create_text(0, 10, anchor="w", font=("Arial", 12, "bold"), fill=tema.TEKS,
+                      text="Soal %d dari %d" % (self.indeks + 1, total))
+        k.create_text(lebar, 10, anchor="e", font=("Arial", 12, "bold"), fill=tema.HIJAU,
+                      text="Benar: %d" % self.benar)
+        sisi = (lebar - 8 * (total - 1)) / total
+        for i in range(total):
+            x0 = i * (sisi + 8)
+            warna = tema.HIJAU if i < self.indeks else (
+                tema.ORANYE if i == self.indeks else "#CFE0D5")
+            k.create_line(x0 + 5, 32, x0 + sisi - 5, 32, width=10, capstyle="round",
+                          fill=warna)
+
     def _radio(self, teks, nilai):
-        tk.Radiobutton(self.area, text=teks, value=nilai, variable=self.var_pilihan,
-                       font=tema.FONT_TEKS, bg=tema.BG, activebackground=tema.BG,
-                       anchor="w", width=36).pack(anchor="w", pady=3)
+        """Satu pilihan jawaban berbentuk kartu yang bisa diklik."""
+        r = tk.Radiobutton(self.area, text=teks, value=nilai, variable=self.var_pilihan,
+                           indicatoron=False, font=tema.FONT_TEKS, bg=tema.PUTIH,
+                           fg=tema.TEKS, selectcolor="#CBE8D6",
+                           activebackground="#E4F2E9", relief="flat", bd=0,
+                           anchor="w", padx=18, pady=9, width=46, cursor="hand2",
+                           highlightthickness=2, highlightbackground="#C5D6CB")
+        r.pack(pady=4)
+        self.opsi_widget[nilai] = r
+
+    def _warnai_jawaban(self, soal, pilihan):
+        """Setelah dijawab: opsi benar jadi hijau, pilihan yang salah jadi merah."""
+        if isinstance(soal, FillBlank):
+            return
+        benar = int(soal.get_jawaban())          # indeks opsi / 1 untuk Benar
+        for nilai, w in self.opsi_widget.items():
+            w.config(state="disabled", disabledforeground=tema.TEKS, cursor="arrow")
+            if nilai == benar:
+                w.config(bg="#C9EBD3", selectcolor="#C9EBD3", highlightbackground=tema.HIJAU)
+            elif nilai == pilihan:
+                w.config(bg="#F6D0CC", selectcolor="#F6D0CC", highlightbackground=tema.MERAH)
 
     def aksi(self):
         """Tombol utama: 'Jawab' sebelum dijawab, 'Lanjut' sesudahnya."""
@@ -117,6 +161,7 @@ class QuizScreen(tk.Frame):
                 return
             jawaban = (pilihan == 1) if isinstance(soal, TrueFalse) else pilihan
 
+        pilihan_user = None if isinstance(soal, FillBlank) else self.var_pilihan.get()
         # Polymorphism: check_answer() berbeda perilakunya di tiap tipe soal
         if soal.check_answer(jawaban):
             self.benar += 1
@@ -126,11 +171,11 @@ class QuizScreen(tk.Frame):
             self.lbl_umpan.config(text="Salah. Jawaban yang benar: %s" % soal.jawaban_teks(),
                                   fg=tema.MERAH)
 
-        for w in self.area.winfo_children():       # kunci pilihan setelah dijawab
-            try:
+        self._warnai_jawaban(soal, pilihan_user)
+        for w in self.area.winfo_children():       # kunci isian setelah dijawab
+            if isinstance(w, tk.Entry):
                 w.config(state="disabled")
-            except tk.TclError:
-                pass
+        self.gambar_progres()
         self.sudah_jawab = True
         terakhir = self.indeks == len(self.daftar_soal) - 1
         self.btn_aksi.config(text="Lihat Hasil" if terakhir else "Lanjut")
@@ -155,22 +200,36 @@ class QuizScreen(tk.Frame):
         self.frame_soal.pack_forget()
         for w in self.frame_hasil.winfo_children():
             w.destroy()
-        tema.buat_label(self.frame_hasil, "Kuis Selesai!", tema.FONT_JUDUL,
-                        tema.DARK).pack(pady=(50, 10))
+        tema.buat_banner(self.frame_hasil, "Kuis Selesai!",
+                         "Skormu sudah masuk leaderboard").pack(fill="x")
+
+        # hewan senang + bintang penilaian
+        kanvas = tk.Canvas(self.frame_hasil, width=420, height=225, bg=tema.BG,
+                           highlightthickness=0)
+        kanvas.pack(pady=(10, 0))
+        rasio = self.benar / total if total else 0
+        bintang = 3 if rasio >= 0.99 else 2 if rasio >= 0.6 else 1 if rasio >= 0.2 else 0
+        for i in range(3):
+            tema.gambar_bintang(kanvas, 130 + i * 80, 30, 26 if i == 1 else 22,
+                                "#FFC83D" if i < bintang else "#D5DED8")
+        penggambar = buat_penggambar(pet.jenis, kanvas)
+        penggambar.gambar(pet.tahap_evolusi(), 210, 218, skala=0.78, level=pet.level)
+
         tema.buat_label(self.frame_hasil, "Jawaban benar: %d dari %d" % (self.benar, total),
-                        tema.FONT_SUB).pack()
-        tema.buat_label(self.frame_hasil, "Skor: %d" % skor, ("Arial", 22, "bold"),
-                        tema.HIJAU).pack(pady=8)
+                        tema.FONT_SUB).pack(pady=(6, 0))
+        tema.buat_label(self.frame_hasil, "Skor: %d" % skor, ("Arial", 26, "bold"),
+                        tema.HIJAU).pack()
         if bonus:
             tema.buat_label(self.frame_hasil, "Semua benar, bonus +%d poin!" % bonus,
                             tema.FONT_TEKS, tema.ORANYE).pack()
-        tema.buat_label(self.frame_hasil, "Skormu sudah masuk leaderboard.",
-                        tema.FONT_TEKS).pack(pady=(10, 24))
-        tema.buat_tombol(self.frame_hasil, "Main Lagi", self.mulai_sesi).pack(pady=4)
-        tema.buat_tombol(self.frame_hasil, "Lihat Leaderboard", lambda: self.app.show_frame(
-            "LeaderboardScreen"), tema.ORANYE).pack(pady=4)
-        tema.buat_tombol(self.frame_hasil, "Kembali ke Perawatan", lambda: self.app.show_frame(
-            "CareScreen"), tema.DARK).pack(pady=4)
-        tema.buat_tombol(self.frame_hasil, "Menu Utama", lambda: self.app.show_frame(
-            "MenuScreen"), tema.DARK).pack(pady=4)
+        tombol = tk.Frame(self.frame_hasil, bg=tema.BG)
+        tombol.pack(pady=14)
+        tema.buat_tombol(tombol, "Main Lagi", self.mulai_sesi, lebar=24).grid(
+            row=0, column=0, padx=5, pady=4)
+        tema.buat_tombol(tombol, "Lihat Leaderboard", lambda: self.app.show_frame(
+            "LeaderboardScreen"), tema.ORANYE, lebar=24).grid(row=0, column=1, padx=5, pady=4)
+        tema.buat_tombol(tombol, "Kembali ke Perawatan", lambda: self.app.show_frame(
+            "CareScreen"), tema.DARK, lebar=24).grid(row=1, column=0, padx=5, pady=4)
+        tema.buat_tombol(tombol, "Menu Utama", lambda: self.app.show_frame(
+            "MenuScreen"), tema.DARK, lebar=24).grid(row=1, column=1, padx=5, pady=4)
         self.frame_hasil.pack(fill="both", expand=True)

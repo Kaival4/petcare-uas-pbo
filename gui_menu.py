@@ -7,6 +7,44 @@ from tkinter import messagebox
 
 import tema
 from pet import Komodo, Orangutan, JalakBali
+from gambar_satwa import buat_penggambar
+
+LATAR_KARTU = {"Komodo": "#FBE7BF", "Orangutan": "#CFEBD7", "Jalak Bali": "#CFE8F8"}
+INFO_KARTU = {"Komodo": "Reptil dari NTT", "Orangutan": "Primata hutan Kalimantan",
+              "Jalak Bali": "Burung endemik Bali"}
+
+
+class KartuSatwa(tk.Canvas):
+    """Kartu pilihan satwa: gambar pratinjau, nama, dan info singkat.
+    Diklik untuk memilih; kartu terpilih diberi bingkai hijau."""
+
+    LEBAR, TINGGI = 200, 190
+
+    def __init__(self, parent, jenis, var_satwa):
+        super().__init__(parent, width=self.LEBAR, height=self.TINGGI,
+                         bg=tema.BG, highlightthickness=0, cursor="hand2")
+        self.jenis = jenis
+        self.var = var_satwa
+        self.bind("<Button-1>", lambda e: self.var.set(self.jenis))
+        var_satwa.trace_add("write", lambda *a: self.gambar_ulang())
+        self.gambar_ulang()
+
+    def gambar_ulang(self):
+        """Gambar kartu; bingkai dan latar berubah jika kartu sedang dipilih."""
+        terpilih = self.var.get() == self.jenis
+        self.delete("all")
+        self.create_rectangle(4, 4, self.LEBAR - 4, self.TINGGI - 4,
+                              fill=LATAR_KARTU[self.jenis] if terpilih else tema.PUTIH,
+                              outline=tema.HIJAU if terpilih else "#C5D6CB",
+                              width=4 if terpilih else 2)
+        # Pratinjau memakai kelas penggambar yang sama dengan layar perawatan
+        penggambar = buat_penggambar(self.jenis, self)
+        penggambar.gambar("Dewasa", self.LEBAR // 2 + 6, 118,
+                          skala=penggambar.SKALA_PRATINJAU / penggambar.SKALA_DEWASA)
+        self.create_text(self.LEBAR // 2, 140, text=self.jenis,
+                         font=("Arial", 13, "bold"), fill=tema.DARK)
+        self.create_text(self.LEBAR // 2, 160, text=INFO_KARTU[self.jenis],
+                         font=("Arial", 10), fill=tema.TEKS)
 
 
 class MenuScreen(tk.Frame):
@@ -19,29 +57,29 @@ class MenuScreen(tk.Frame):
         self.var_satwa = tk.StringVar(value="")
         self.var_nama = tk.StringVar()
 
-        tema.buat_label(self, "PetCare", tema.FONT_JUDUL, tema.DARK).pack(pady=(40, 4))
+        tema.buat_label(self, "PetCare", tema.FONT_JUDUL, tema.DARK).pack(pady=(28, 2))
         tema.buat_label(self, "Rawat Satwa Langka Sambil Belajar",
-                        tema.FONT_SUB).pack(pady=(0, 28))
+                        tema.FONT_SUB).pack(pady=(0, 16))
 
         tema.buat_label(self, "Pilih satwa:").pack()
         baris = tk.Frame(self, bg=tema.BG)
         baris.pack(pady=10)
         for nama in self.SATWA:
-            tk.Radiobutton(baris, text=nama, value=nama, variable=self.var_satwa,
-                           indicatoron=False, width=13, pady=10,
-                           font=tema.FONT_TOMBOL, bg=tema.PUTIH, fg=tema.TEKS,
-                           selectcolor=tema.HIJAU_MUDA, activebackground=tema.HIJAU_MUDA,
-                           relief="flat", cursor="hand2").pack(side="left", padx=6)
+            KartuSatwa(baris, nama, self.var_satwa).pack(side="left", padx=8)
 
-        tema.buat_label(self, "Nama hewanmu (boleh dikosongkan):").pack(pady=(18, 4))
+        tema.buat_label(self, "Nama hewanmu (boleh dikosongkan):").pack(pady=(14, 4))
         tk.Entry(self, textvariable=self.var_nama, font=tema.FONT_TEKS,
-                 justify="center", width=24).pack(pady=(0, 22))
+                 justify="center", width=24).pack(pady=(0, 16))
 
-        tema.buat_tombol(self, "Mulai Merawat", self.mulai_merawat).pack(pady=5)
-        tema.buat_tombol(self, "Langsung Main Kuis", self.mulai_kuis,
-                         tema.ORANYE).pack(pady=5)
-        tema.buat_tombol(self, "Leaderboard", lambda: self.app.show_frame(
-            "LeaderboardScreen"), tema.DARK).pack(pady=5)
+        tombol = tk.Frame(self, bg=tema.BG)
+        tombol.pack()
+        tema.buat_tombol(tombol, "Mulai Merawat", self.mulai_merawat).grid(
+            row=0, column=0, padx=5, pady=4)
+        tema.buat_tombol(tombol, "Langsung Main Kuis", self.mulai_kuis,
+                         tema.ORANYE).grid(row=0, column=1, padx=5, pady=4)
+        tema.buat_tombol(tombol, "Leaderboard", lambda: self.app.show_frame(
+            "LeaderboardScreen"), tema.DARK, lebar=46).grid(
+            row=1, column=0, columnspan=2, pady=4)
 
     def _buat_hewan(self):
         """Buat objek hewan dari pilihan pemain dan simpan di app.pet.
