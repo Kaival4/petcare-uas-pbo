@@ -22,5 +22,17 @@
     "satwa": "Komodo",
     "level": 3,
     "poin": 60
+  },
+  {
+    "nama": "ricard",
+    "satwa": "Komodo",
+    "level": 3,
+    "poin": 40
+  },
+  {
+    "nama": "dadada",
+    "satwa": "Orangutan",
+    "level": 3,
+    "poin": 40
   }
 ]
