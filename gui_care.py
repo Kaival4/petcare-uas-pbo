@@ -14,9 +14,9 @@ import tema
 from sprite import PengelolaGambar
 from gambar_satwa import buat_penggambar
 
-LEBAR, TINGGI = 650, 500
-PUSAT_X, PUSAT_Y = LEBAR // 2, 300
-TANAH = 425             # garis tanah tempat hewan berdiri
+LEBAR, TINGGI = 1040, 700
+PUSAT_X, PUSAT_Y = LEBAR // 2, 430
+TANAH = 590             # garis tanah tempat hewan berdiri
 JEDA_TICK = 3000        # ms: status hewan berubah tiap 3 detik
 JEDA_ANIMASI = 80       # ms: kecepatan gerak naik-turun
 
@@ -60,7 +60,7 @@ class CareScreen(tk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent, bg=tema.BG)
         self.app = app
-        self.gambar = PengelolaGambar()
+        self.gambar = PengelolaGambar(ukuran=390)
         self.tahap_tampil = None        # (tahap, level) yang sedang digambar
         self.penggambar = {}            # cache: jenis satwa -> objek penggambar
         self.pet_terakhir = None        # untuk mendeteksi evolusi antar kunjungan
@@ -74,7 +74,7 @@ class CareScreen(tk.Frame):
         self.fase_aksi = 0
 
         header = tk.Frame(self, bg=tema.BG)
-        header.pack(fill="x", pady=(20, 12))
+        header.pack(fill="x", pady=(24, 18))
         self.lbl_nama = tema.buat_label(header, "", ("Arial", 26, "bold"), tema.DARK)
         self.lbl_nama.pack()
         self.lbl_info = tema.buat_label(header, "", ("Arial", 13, "bold"), tema.HIJAU)
@@ -83,15 +83,17 @@ class CareScreen(tk.Frame):
                         ("Arial", 11), "#668274").pack(pady=(5, 0))
 
         isi = tk.Frame(self, bg=tema.BG)
-        isi.pack(expand=True)
-        self.kanvas = tk.Canvas(isi, width=LEBAR, height=TINGGI, highlightthickness=0)
-        self.kanvas.grid(row=0, column=0, padx=(20, 12))
+        isi.pack(expand=True, fill="both", padx=70, pady=(0, 28))
+        isi.grid_columnconfigure(0, weight=1)
+        isi.grid_rowconfigure(0, weight=1)
+        self.kanvas = tk.Canvas(isi, width=LEBAR, height=TINGGI, bg="#DCEBDD", highlightthickness=0)
+        self.kanvas.grid(row=0, column=0, padx=(0, 22), sticky="nsew")
         self.kanvas.create_rectangle(0, 0, LEBAR, TINGGI, fill=tema.BG,
                                      outline="", tags="latar")
 
         panel = tk.Frame(isi, bg=tema.PUTIH, highlightthickness=1,
                          highlightbackground="#C8DED0", padx=22, pady=18)
-        panel.grid(row=0, column=1, sticky="n", padx=(18, 24), pady=8)
+        panel.grid(row=0, column=1, sticky="n", padx=(0, 0), pady=24)
         self.bar_lapar = BarStatus(panel, "Lapar", tinggi_buruk=True)
         self.bar_energi = BarStatus(panel, "Energi")
         self.bar_mood = BarStatus(panel, "Mood")
@@ -118,6 +120,7 @@ class CareScreen(tk.Frame):
                                      fg=tema.MERAH, bg=tema.PUTIH, wraplength=250,
                                      justify="left")
         self.lbl_petunjuk.pack(pady=(8, 0))
+
 
     # ------------------------------------------------------------------
     # Dipanggil App setiap layar ini ditampilkan
@@ -177,8 +180,8 @@ class CareScreen(tk.Frame):
         self.kanvas.delete("bubble")
         if self.id_bubble is not None:
             self.after_cancel(self.id_bubble)
-        t = self.kanvas.create_text(PUSAT_X, 45, text=teks, width=320,
-                                    font=("Arial", 12, "bold"), fill=tema.TEKS,
+        t = self.kanvas.create_text(PUSAT_X, 45, text=teks, width=520,
+                                    font=("Arial", 14, "bold"), fill=tema.TEKS,
                                     justify="center", tags="bubble")
         x1, y1, x2, y2 = self.kanvas.bbox(t)
         kotak = self.kanvas.create_rectangle(x1 - 12, y1 - 8, x2 + 12, y2 + 8,

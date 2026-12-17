@@ -18,7 +18,7 @@ class KartuSatwa(tk.Canvas):
     """Kartu pilihan satwa: gambar pratinjau, nama, dan info singkat.
     Diklik untuk memilih; kartu terpilih diberi bingkai hijau."""
 
-    LEBAR, TINGGI = 235, 220
+    LEBAR, TINGGI = 340, 300
 
     def __init__(self, parent, jenis, var_satwa):
         super().__init__(parent, width=self.LEBAR, height=self.TINGGI,
@@ -39,12 +39,12 @@ class KartuSatwa(tk.Canvas):
                               width=4 if terpilih else 2)
         # Pratinjau memakai kelas penggambar yang sama dengan layar perawatan
         penggambar = buat_penggambar(self.jenis, self)
-        penggambar.gambar("Dewasa", self.LEBAR // 2 + 6, 140,
-                          skala=(penggambar.SKALA_PRATINJAU * 1.12) / penggambar.SKALA_DEWASA)
-        self.create_text(self.LEBAR // 2, 172, text=self.jenis,
-                         font=("Arial", 15, "bold"), fill=tema.DARK)
-        self.create_text(self.LEBAR // 2, 196, text=INFO_KARTU[self.jenis],
-                         font=("Arial", 10), fill=tema.TEKS)
+        penggambar.gambar("Dewasa", self.LEBAR // 2 + 6, 178,
+                          skala=(penggambar.SKALA_PRATINJAU * 1.48) / penggambar.SKALA_DEWASA)
+        self.create_text(self.LEBAR // 2, 238, text=self.jenis,
+                         font=("Arial", 18, "bold"), fill=tema.DARK)
+        self.create_text(self.LEBAR // 2, 270, text=INFO_KARTU[self.jenis],
+                         font=("Arial", 12), fill=tema.TEKS)
 
 
 class MenuScreen(tk.Frame):
@@ -58,14 +58,16 @@ class MenuScreen(tk.Frame):
         self.var_nama = tk.StringVar()
 
         tema.buat_banner(self, "PETCARE", "RAWAT • BELAJAR • LESTARIKAN SATWA LANGKA", 104).pack(fill="x")
-        tema.buat_label(self, "Satu sahabat kecil, satu misi besar untuk alam.",
-                        ("Arial", 18, "bold"), tema.DARK).pack(pady=(28, 6))
+        tema.buat_label(self, "SELAMAT DATANG, PENJAGA SATWA!",
+                        ("Arial", 30, "bold"), tema.DARK).pack(pady=(30, 8))
+        tema.buat_label(self, "Bangun sanctuary, rawat satwa langka, dan bantu lestarikan habitat aslinya.",
+                        ("Arial", 16), "#668274").pack(pady=(0, 10))
         tema.buat_label(self, "Pilih satwa yang ingin kamu rawat dan bantu tumbuh sehat setiap hari.",
                         ("Arial", 12), "#668274").pack(pady=(0, 22))
 
         tema.buat_label(self, "PILIH SAHABATMU", ("Arial", 12, "bold"), tema.HIJAU).pack()
         baris = tk.Frame(self, bg=tema.BG)
-        baris.pack(pady=10)
+        baris.pack(pady=18)
         for nama in self.SATWA:
             KartuSatwa(baris, nama, self.var_satwa).pack(side="left", padx=8)
 
@@ -85,8 +87,19 @@ class MenuScreen(tk.Frame):
         self.btn_lanjut = tema.buat_tombol(tombol, "Lanjut Rawat Hewan",
             self.lanjut_rawat, "#247A61", lebar=22)
         self.btn_lanjut.grid(row=1, column=1, padx=5, pady=4)
-        tema.buat_label(self, "MISI KAMU: beri makan • ajak bermain • istirahatkan • jawab kuis • naikkan level",
-                        ("Arial", 10, "bold"), "#668274").pack(pady=(24, 10))
+        tema.buat_label(self, "MISI SANCTUARY",
+                        ("Arial", 13, "bold"), tema.HIJAU).pack(pady=(22, 7))
+        misi = tk.Frame(self, bg="#D8EBDD", padx=22, pady=14,
+                        highlightthickness=1, highlightbackground="#B9D5C2")
+        misi.pack(fill="x", padx=90, pady=(0, 20))
+        for ikon, judul in (("01", "Rawat kebutuhan satwa"), ("02", "Pelajari fakta konservasi"),
+                            ("03", "Kumpulkan poin dan naik level"), ("04", "Jaga habitat tetap lestari")):
+            item = tk.Frame(misi, bg="#D8EBDD")
+            item.pack(side="left", expand=True, fill="x", padx=12)
+            tk.Label(item, text=ikon, bg="#D8EBDD", fg=tema.ORANYE,
+                     font=("Arial", 20, "bold")).pack()
+            tk.Label(item, text=judul, bg="#D8EBDD", fg=tema.DARK,
+                     font=("Arial", 11, "bold"), wraplength=210).pack()
 
     def _buat_hewan(self):
         """Buat objek hewan dari pilihan pemain dan simpan di app.pet.

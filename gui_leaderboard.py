@@ -26,7 +26,7 @@ class LeaderboardScreen(tk.Frame):
                  foreground=[("selected", tema.TEKS)])
 
         kolom = ("rank", "nama", "satwa", "level", "poin")
-        self.tabel = ttk.Treeview(self, columns=kolom, show="headings", height=10,
+        self.tabel = ttk.Treeview(self, columns=kolom, show="headings", height=14,
                                   selectmode="none")
         judul = {"rank": "Peringkat", "nama": "Nama", "satwa": "Satwa",
                  "level": "Level", "poin": "Poin"}
@@ -39,7 +39,7 @@ class LeaderboardScreen(tk.Frame):
         self.tabel.tag_configure("perak", background="#E6ECF0", font=("Arial", 12, "bold"))
         self.tabel.tag_configure("perunggu", background="#F5DDC5", font=("Arial", 12, "bold"))
         self.tabel.tag_configure("genap", background="#F2F8F4")
-        self.tabel.pack(padx=30, pady=(16, 0))
+        self.tabel.pack(padx=180, pady=(34, 0), fill="x")
 
         self.lbl_kosong = tema.buat_label(self, "", tema.FONT_TEKS)
         self.lbl_kosong.pack(pady=8)

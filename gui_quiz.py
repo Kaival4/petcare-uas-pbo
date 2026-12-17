@@ -35,13 +35,13 @@ class QuizScreen(tk.Frame):
         self.progres.pack(fill="x", padx=40, pady=(8, 0))
         kartu = tk.Frame(self.frame_soal, bg=tema.PUTIH, highlightthickness=2,
                          highlightbackground="#C5D6CB")
-        kartu.pack(padx=60, pady=(4, 12), fill="x")
+        kartu.pack(padx=180, pady=(18, 24), fill="x")
         self.lbl_soal = tk.Label(kartu, text="", font=("Arial", 16, "bold"),
-                                 fg=tema.DARK, bg=tema.PUTIH, wraplength=620,
-                                 justify="center", pady=20, padx=16)
+                                 fg=tema.DARK, bg=tema.PUTIH, wraplength=1100,
+                                 justify="center", pady=34, padx=30)
         self.lbl_soal.pack()
         self.area = tk.Frame(self.frame_soal, bg=tema.BG)    # tempat pilihan jawaban
-        self.area.pack(pady=2)
+        self.area.pack(pady=12)
         self.lbl_umpan = tk.Label(self.frame_soal, text="", font=("Arial", 13, "bold"),
                                   bg=tema.BG, wraplength=640)
         self.lbl_umpan.pack(pady=10)
@@ -122,7 +122,7 @@ class QuizScreen(tk.Frame):
                            indicatoron=False, font=tema.FONT_TEKS, bg=tema.PUTIH,
                            fg=tema.TEKS, selectcolor="#CBE8D6",
                            activebackground="#E4F2E9", relief="flat", bd=0,
-                           anchor="w", padx=18, pady=9, width=46, cursor="hand2",
+                           anchor="w", padx=18, pady=9, width=70, cursor="hand2",
                            highlightthickness=2, highlightbackground="#C5D6CB")
         r.pack(pady=4)
         self.opsi_widget[nilai] = r

@@ -19,8 +19,17 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("PetCare: Rawat Satwa Langka Sambil Belajar")
-        self.geometry("1280x820")
-        self.minsize(1050, 720)
+        self.geometry("1920x1080")
+        self.minsize(1100, 760)
+        self.configure(bg="#EAF4EE")
+        # Maksimalkan jendela pada Windows/Linux; fallback tetap memakai Full HD.
+        try:
+            self.state("zoomed")
+        except tk.TclError:
+            try:
+                self.attributes("-zoomed", True)
+            except tk.TclError:
+                pass
 
         # Data yang dipakai bersama oleh semua layar
         self.pet = None                     # diisi saat pemain memilih satwa
