@@ -71,10 +71,13 @@ class QuizScreen(tk.Frame):
             fg=tema.HIJAU, bg=tema.PUTIH)
         self.lbl_kategori.pack(anchor="w", padx=28, pady=(18, 4))
         self.lbl_soal = tk.Label(
-            self.kartu, text="", font=("Arial", 22, "bold"),
+            self.kartu, text="", font=("Arial", 20, "bold"),
             fg=tema.DARK, bg=tema.PUTIH, wraplength=1200,
             justify="left", anchor="w", padx=28)
         self.lbl_soal.pack(fill="x", pady=(4, 26))
+        # Lebar bungkus mengikuti lebar kartu, bukan angka tetap.
+        # Ini mencegah teks soal terpotong saat jendela/resolusi berubah.
+        self.kartu.bind("<Configure>", self._sesuaikan_teks_soal)
 
         self.area = tk.Frame(self.kolom_soal, bg=tema.BG)
         self.area.grid(row=1, column=0, sticky="ew")
@@ -116,6 +119,12 @@ class QuizScreen(tk.Frame):
         self.lbl_fakta.pack(fill="x", pady=(0, 16))
 
         self.frame_hasil = tk.Frame(self, bg=tema.BG)
+
+    def _sesuaikan_teks_soal(self, event=None):
+        """Atur wrap teks soal sesuai lebar aktual kartu."""
+        lebar = event.width if event is not None else self.kartu.winfo_width()
+        if lebar > 1:
+            self.lbl_soal.config(wraplength=max(260, lebar - 64))
 
     def on_show(self):
         if self.app.pet is None:
