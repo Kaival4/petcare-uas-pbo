@@ -34,5 +34,29 @@
     "satwa": "Orangutan",
     "level": 3,
     "poin": 40
+  },
+  {
+    "nama": "irawan",
+    "satwa": "Orangutan",
+    "level": 5,
+    "poin": 80
+  },
+  {
+    "nama": "anjai",
+    "satwa": "Orangutan",
+    "level": 5,
+    "poin": 80
+  },
+  {
+    "nama": "ggg",
+    "satwa": "Komodo",
+    "level": 5,
+    "poin": 110
+  },
+  {
+    "nama": "aby",
+    "satwa": "Komodo",
+    "level": 5,
+    "poin": 110
   }
 ]
